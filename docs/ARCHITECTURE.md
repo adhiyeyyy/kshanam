@@ -1,0 +1,46 @@
+# Application architecture
+
+## System and boundaries
+
+One Next.js application using TypeScript and Tailwind CSS, deployed on Vercel. Supabase supplies PostgreSQL, admin Auth and Storage. No FastAPI or separate services in V1. Pin supported dependency versions when implementation starts.
+
+| Surface | Routes | Access/rendering |
+|---|---|---|
+| Marketing | `/`, `/templates` | Public, cacheable; catalog reads only published template metadata. |
+| Demo | `/templates/[templateId]` | Full live renderer using separate fictional fixtures; visible WhatsApp enquiry CTA. Unknown/retired IDs show an intentional unavailable state. |
+| Invitation | `/invite/[slug]` | Public sanitized published snapshot; unavailable invitations return generic 404/noindex. |
+| Login | `/admin/login` | Public login screen; successful authentication must also pass admin membership checks. |
+| Operations | `/admin`, `/admin/invitations`, `/admin/invitations/new`, `/admin/invitations/[id]` | Authenticated server-rendered screens and authorized mutations; no-store. |
+| Preview | `/admin/invitations/[id]/preview` | Authenticated draft renderer, no-store/noindex; never a public token link in V1. |
+| Template inventory | `/admin/templates` | Read-only manifest/version/availability inventory; no template-code editor. |
+| Guest write | `POST /api/invitations/[slug]/rsvp` | Separate validated, rate-limited write endpoint; no public response listing. |
+
+Route groups separate public and admin layouts without changing URLs. Shared domain services own validation/publishing; templates cannot access the database. Public DTOs exclude customer contacts, payment notes, admin identities and guest responses.
+
+## Data and rendering
+
+Admin form → authorized server mutation → normalized draft rows → renderer projection → authenticated preview. Publish → immutable revision → live pointer → cache invalidation. Guest read → slug/status resolution → cached published projection → server-rendered invitation. Client islands handle countdown, gallery, music and RSVP only. Date/time use explicit event timezone; countdown targets an absolute instant.
+
+Catalog demos and real invitations use the same renderer, with fixtures kept outside template definitions. Public HTML includes meaningful content before JavaScript. Metadata and social images derive only from the same published revision. Public invitations default to noindex for privacy; social sharing remains supported. A public URL is not a secret link or access-control mechanism.
+
+## Publishing and caching
+
+1. Recheck admin membership, draft revision counter and template availability; validate required sections, data and ready media.
+2. In one database transaction, lock the invitation, clone draft and children into an immutable revision, set its pinned template version, change the live pointer, and insert audit/cache-invalidation records.
+3. Commit before returning success. Retry invalidation independently using the durable outbox; a publish request has an idempotency key to prevent duplicate revisions.
+
+For V1, resolve slug, availability and live pointer through a lightweight **uncached server read** on each invitation request. Cache the immutable published projection by revision ID; aggressively cache immutable media on the CDN. This deliberately keeps invitation HTML dynamic while avoiding expensive repeat content queries and stale publication pointers. Database failure returns a controlled error rather than falling back to an unpublished page. Marketing/demo pages may use static rendering and revalidation.
+
+No-store applies to previews, admin responses and RSVP writes. Unpublish affects subsequent requests; already-open pages and downloaded assets cannot be recalled. Public-page full CDN caching is a later measured optimization requiring explicit withdrawal semantics. Rate limiting must use a shared durable store/provider, not process memory; choose the implementation before RSVP launch.
+
+## Storage and security
+
+- Provision admins manually; disable public registration. Supabase Auth proves identity; an active database membership authorizes every admin read/write and database policy. Do not trust UI hiding or user-editable profile metadata.
+- RLS defaults to deny. Anonymous clients cannot read base invitation, customer, payment or RSVP tables. Server-only public loaders return allowlisted projections. Service-role credentials never reach browsers; narrowly scoped database functions must enforce authorization and safe search paths.
+- Draft uploads are private, owner-authorized and size/type validated. Verify actual media type, strip image metadata, reject executable/SVG/HTML uploads, and generate bounded image variants. Keep audio licensed and optional.
+- Publish copies only approved media derivatives into immutable public object keys. Finish storage preparation before the database transaction; reference only ready objects. Failed publishes leave collectible unreferenced objects, never partially live pages.
+- Protect admin mutations against cross-site requests. Validate URLs/text, escape output, constrain map links, bound field lengths and reject arbitrary HTML. RSVP uses live publication checks, request limits, minimal personal data and non-enumerable responses.
+
+## Deployment
+
+Separate development/preview and production Supabase projects, secrets and storage. Version SQL migrations in the repository; apply forward-compatible migrations before application rollout. Never connect preview deployments to production customer data. Keep old template renderers/assets during deployment and rollback. Add publish/error logs without PII, health checks, database backups with restore rehearsal, and reference-aware media cleanup. Measure representative mobile performance and traffic before promising capacity. No cloud resources are created during Phase 1.
