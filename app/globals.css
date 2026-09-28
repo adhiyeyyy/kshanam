@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Retain familiar browser defaults until the design phase. */
+@layer base {
+  body { margin: 1rem; }
+  h1 { font-size: 2rem; font-weight: bold; }
+  p, nav { margin-block: 1rem; }
+  a { text-decoration: underline; }
+}
