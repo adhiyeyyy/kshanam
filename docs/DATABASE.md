@@ -1,44 +1,64 @@
 # Database contract
 
-Normalized PostgreSQL model; UUID primary keys unless noted. All mutable records carry timestamps. Money uses integer minor units plus currency, never floating point. Event instants use `timestamptz` plus IANA timezone. This specifies migrations; it does not create resources.
+Phase 3 implementation: `supabase/migrations/20260928000100_database_foundation.sql` and `20260928000200_integrity_and_access.sql`. No remote resources, data seeds, Auth flow or publishing service were created.
 
-## Tables
+All tables use UUID primary keys. Timestamps are `timestamptz`; money is positive integer minor units plus currency. Mutable rows have automatically maintained `updated_at`. Event instants have a PostgreSQL-recognized timezone name; versions also store locale/timezone. Contact normalization, full locale validation and template-specific publish validation belong to later application boundaries.
 
-| Table | Principal columns and relationships |
+## Implemented tables
+
+| Table | Identity and main relationships |
 |---|---|
-| `admin_profiles` | `user_id` PK/FK → Auth users; display_name, active, role (`admin` in V1). Membership is provisioned outside public signup. |
-| `customers` | id PK; name, normalized phone, optional email, internal notes; created_by → admin. Contacts are not unique: households can share them. |
-| `templates` | id text PK (stable machine ID); name, category, description, catalog_state, sort_order. |
-| `template_versions` | id PK; template_id FK; version, data_schema_version, manifest_checksum, renderer_key, release_state. UNIQUE(template_id, version). Released rows immutable. |
-| `invitations` | id PK; customer_id FK; slug, lifecycle_state, draft_version_id, published_version_id, created_by FK, optional expires_at. UNIQUE lower-case slug; slug never reused. |
-| `invitation_versions` | id PK; invitation_id FK; kind (`draft`/`published`), sequence, template_version_id FK; edit_counter, title, invitation_message, closing_message, primary_event_key, created_by, published_at. UNIQUE(invitation_id, sequence); one draft per invitation. |
-| `couple_people` | id PK; version_id FK; person_key (stable across snapshots), position, display_name, optional family_text. UNIQUE(version_id, person_key), UNIQUE(version_id, position). Two people required at publish. |
-| `sections` | id PK; version_id FK; section_key (stable across snapshots), type, enabled, position, variant, bounded validated `presentation_options` JSONB. UNIQUE(version_id, section_key), UNIQUE(version_id, position). |
-| `venues` | id PK; version_id FK; venue_key, name, address, optional latitude/longitude and map_url. UNIQUE(version_id, venue_key). |
-| `events` | id PK; version_id FK; event_key, title, start_at, optional end_at, timezone, venue_key, description, dress_code. UNIQUE(version_id, event_key); composite FK (version_id, venue_key) → venues. |
-| `section_events` | (version_id, section_key, event_key) composite PK; position. Composite FKs → same-version sections/events. Allows timeline and venue presentations without duplicating event data. |
-| `media_assets` | id PK; invitation_id FK; private_source_key, optional immutable public_key, kind, MIME, bytes, dimensions/duration, checksum, readiness, created_by. Object keys unique; content is never overwritten. |
-| `section_media` | id PK; version_id, section_key, asset_id; role, position, alt_text, caption, focal_x/y. Composite section FK; UNIQUE(version_id, section_key, role, position). |
-| `section_text_items` | id PK; version_id, section_key composite FK; item_key, position, heading, body, optional validated link_url. Structured welcome, travel, accommodation and gift content; no arbitrary HTML. |
-| `rsvp_settings` | version_id PK/FK; enabled, deadline, max_party_size, consent_text. Section visibility must agree with settings. |
-| `rsvp_responses` | id PK; invitation_id FK; viewed_version_id FK, request_id, guest_name, optional contact, attendance, party_size, message, consent_at, created_at. UNIQUE(invitation_id, request_id) for retry idempotency; no name/contact deduplication. |
-| `invitation_operations` | invitation_id PK/FK; approval_state, approved_at, payment_state, delivery_state, delivered_at, assigned_admin FK, internal_notes. Never public. |
-| `payments` | id PK; invitation_id FK; kind (receipt/refund), amount_minor, currency, method, external_reference, occurred_at, recorded_by FK. Manual ledger; correction entries preserve history. |
-| `publish_requests` | id PK; invitation_id FK; idempotency_key, resulting_version_id FK, actor_id FK. UNIQUE(invitation_id, idempotency_key); committed with publication. |
-| `audit_events` | id PK; invitation_id FK nullable, actor_id nullable, action, target_version_id nullable, timestamp; bounded non-sensitive metadata JSONB. Append-only. |
-| `cache_outbox` | id PK; invitation_id FK, version_id FK, action, attempts, next_attempt_at, completed_at. Transactionally queued; idempotently processed. |
+| `profiles` | `id` PK/FK → Auth users; display_name, inactive-by-default membership, admin/operator role. No automatic provisioning or policies. Replaces planned `admin_profiles`. |
+| `customers` | UUID; name, optional phone/email/notes, created_by → profile. Shared household contacts are allowed. Private. |
+| `templates` | UUID; unique immutable machine `code`, name/category/catalog state/order. Code replaces the planned text primary key. |
+| `template_versions` | UUID; template FK, positive integer version and data-schema version, renderer key/checksum, draft/released state. UNIQUE(template_id, version). Released rows are immutable. |
+| `invitations` | UUID; customer FK, unique immutable URL-safe slug, lifecycle, draft/live version pointers, creator and optional expiry. No wedding content. |
+| `invitation_versions` | UUID; invitation FK, positive sequence, exact template-version FK, draft/published kind, locale/timezone, edit counter, messages, primary event key, creator and publication timestamp. |
+| `invitation_sections` | UUID; version FK, stable logical section key/type, enabled/order/title override, variant and bounded presentation options. Replaces planned `sections`. |
+| `people` | UUID; version FK, logical person key, flexible role, display name/family text/order. Replaces `couple_people`; no fixed gender or two-person database constraint. |
+| `venues` | UUID; version FK, logical venue key, name/address, optional paired decimal coordinates/map URL/order. |
+| `events` | UUID; version FK, logical event key/type/title, start/end/timezone, description/dress code/order; same-version venue FK. |
+| `section_events` | UUID; same-version section/event composite FKs, unique association and per-section order. |
+| `media_assets` | UUID; invitation FK; unique external source/public keys, kind/MIME/bytes/dimensions/duration/checksum/readiness. Metadata only; ready assets are immutable. |
+| `section_media` | UUID; version-owned section, asset, role/order/alt text/caption/focal point. Composite FKs ensure asset and version belong to the same invitation. |
+| `section_text_items` | UUID; same-version section FK, item key/order/heading/body/link. Structured optional section content, not arbitrary HTML. |
+| `rsvp_settings` | UUID; unique version FK, enabled/deadline/max party size/consent copy. Content is frozen with publication. |
+| `rsvps` | UUID; invitation FK, optional same-invitation published-version FK, unique per-invitation request ID, guest name/attendance/party size/message/consent timestamp. No guest contact collected. Replaces `rsvp_responses`. |
+| `invitation_operations` | UUID; unique invitation FK; approval/payment/delivery states and dates, assigned profile, internal notes. Private; not automatic publication authorization. |
+| `payments` | UUID; invitation FK; receipt/refund, amount/currency/method/reference/date/recording profile. Append-only manual ledger; no gateway. |
+| `publish_requests` | UUID; invitation and same-invitation published-result FKs, unique invitation/idempotency key, actor. Append-only structure for a later service. |
+| `audit_events` | UUID; optional invitation/actor, same-invitation target version, action/time and bounded metadata. Append-only. |
+| `cache_outbox` | UUID; invitation/optional same-invitation version, action, attempts/schedule/completion. No worker in Phase 3. |
 
-## Integrity and indexes
+## Draft and publication integrity
 
-- Composite UNIQUE(invitation_id, id) on versions supports same-invitation draft/live pointer FKs. Deferred constraints permit initial invitation/draft creation; triggers enforce pointer kinds. Published pointer may be null, but published lifecycle requires one.
-- Draft child rows are mutable; published version and child rows reject update/delete outside the controlled retention procedure. Clone the full graph when publishing; keep logical person/section/event/venue keys while allocating new row IDs.
-- Version primary_event_key references that version's event; use a deferred composite FK. Section media must belong to the version's invitation; enforce with a database constraint trigger. RSVP viewed version must belong to its invitation. Publication validates active supported section types and all required references.
-- Index every referencing FK used for joins/deletion. Additional indexes: invitations(customer_id), invitations(lifecycle_state, updated_at DESC), versions(invitation_id, kind), events(version_id, start_at), RSVP(invitation_id, created_at DESC), payments(invitation_id, occurred_at), audit(invitation_id, timestamp), pending outbox(next_attempt_at) partial.
-- Check nonnegative positions, amounts/bytes, valid coordinate ranges, positive party sizes and end_at ≥ start_at. Deferrable section-order uniqueness permits reorder in a single transaction. Database guarantees shape/integrity; shared domain validators enforce template-specific rules.
-- JSONB is restricted to schema-validated presentation options and bounded audit metadata. Names, dates, sections, events, media and payments remain relational. Runtime view models may be assembled objects; they are not the source of truth.
+The latest Phase 3 request refines the earlier snapshot wording in ARCHITECTURE: **create draft N, edit its rows, transition N to published, move the root live pointer, then create draft N+1 with copied children**. Both model descriptions preserve historical versions; this database uses the requested in-place state transition. Future code must copy rows, never move/share mutable children. Logical keys are preserved while physical UUIDs change.
+
+- UNIQUE(invitation_id, sequence), positive numbering and a partial unique index permit at most one draft per invitation. A draft pointer may be null during lifecycle transitions; the later service maintains it explicitly.
+- Follow-up, initially deferred composite FKs enforce both pointer ownership and pointer kind using constant generated discriminator columns. A transaction can transition a draft, clear/move its pointer and change the live pointer before commit. Published root state requires a live pointer. Pointers cannot reference another invitation or the wrong version kind.
+- Existing published versions and all eight version-owned child tables reject insertion/update/deletion of frozen content. Child writes lock the version row against concurrent publication. Version ID, invitation ownership and sequence cannot be edited. No application bypass flag exists.
+- Publication requires a released pinned template, publication timestamp, primary event and ready linked media. Same-version primary-event existence is a deferred FK. Required sections/people, manifest options and RSVP-setting consistency remain future publishing validation; these triggers are not a publishing service.
+- Create versions as drafts. Released template versions and ready media cannot change; catalog retirement happens on the template root. Later releases never update old pointers.
+- Draft edit-counter coordination remains the future save service's responsibility. Triggers maintain timestamps, not application save counters.
+
+## Constraints and indexes
+
+Unique indexes cover slug/code, template versions, revision numbers, logical child keys and ordered sections/people/events. Reorder uniqueness is deferred. Dedicated indexes cover customer/status lists, event dates/venues, media order and asset references, RSVP chronology, payment/audit chronology, pending outbox and profile FKs. Do not add duplicate indexes for already-covered unique prefixes. Additional composite version uniqueness exists specifically to support ownership/kind FKs.
+
+Checks bound text/config sizes, positive sequence/bytes/dimensions/amounts, nonnegative order, paired coordinate ranges and end ≥ start. RSVP hard limit is 100; attending requires 1–100, declined requires zero. The future endpoint must additionally enforce each invitation's lower configured limit, deadline, live availability and rate limits. Global contact/name uniqueness is intentionally absent.
+
+JSONB exists only for object-shaped presentation options and audit metadata, each bounded to 8 KiB of text. Template-specific option schemas are deferred to the registry; no invitation or executable template is stored as a JSON blob. Link checks allow HTTP(S) shape only; safe host/URL parsing and escaped rendering remain application responsibilities.
 
 ## Access and retention
 
-Apply RLS to all tables. Active admins access operational data; public loaders use a narrow server-only published projection as specified in ARCHITECTURE. RSVP writes pass through the dedicated endpoint; responses stay admin-only.
+All 21 application tables enable RLS, have no client policies and revoke client grants. Anonymous and authenticated users—including active/inactive administrators—have no access until the Auth phase defines membership policies. No public read projection or RSVP write policy exists. The service role receives DML only, not TRUNCATE, and still obeys triggers. Private trigger functions use a fixed empty search path and no security-definer elevation.
 
-Use RESTRICT for referenced templates, published versions and assets. Archive invitations first. Never reuse slugs; retain a non-PII tombstone after erasure. Explicit retention jobs remove revisions/children in dependency order, then unreferenced storage objects after a grace period. Removing a draft reference cannot delete media used by published history. Admin deletion preserves audit attribution through nullable IDs or a retained non-login profile. Customer/RSVP deletion, accounting retention, backups and media expiry require an agreed policy before launch; do not retain all personal data indefinitely by default.
+RESTRICT protects customers, invitation roots, referenced template versions/assets and operational history. CASCADE is limited to version-owned content/associations and is blocked by immutability for published content. Unreferenced drafts can be deleted after clearing their pointers. Root deletion and slug changes are blocked, reserving URLs; archive instead. Referenced profiles/Auth users are retained and deactivated rather than cascaded away.
+
+Deletion of published history, ready media, ledger/audit rows and personal-data erasure requires a separately reviewed retention migration/process. No erasure bypass or automated cleanup ships now. Hosting/retention duration and accounting policy remain unresolved; indefinite PII retention is not a product promise.
+
+## Validation and type boundary
+
+`sh supabase/tests/run-local.sh` applies migrations in a disposable native PostgreSQL cluster and runs rollback-only fixtures for constraints, published immutability, draft isolation, media ownership and default-deny access. The runner supplies minimal Auth/role stand-ins; full Supabase Auth integration remains untested. No heavy services or remote project are required.
+
+Generated TypeScript types are deferred until local Supabase tooling is available. Existing `lib/supabase` factories are the boundary; generate `types/database.generated.ts` and parameterize them before application queries. No hand-written table mirrors or production template seeds.
