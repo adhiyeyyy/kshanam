@@ -19,6 +19,16 @@ Route groups separate public and admin layouts without changing URLs. Shared dom
 
 ## Data and rendering
 
+### Implemented Phase 4 admin boundary
+
+`proxy.ts` matches `/admin/:path*` and exempts only `/admin/login`. Each protected request uses Supabase SSR cookies, verifies the user with `auth.getUser()`, and performs an uncached lookup of that user's `profiles` row. Access requires `active = true` and `role = 'admin'`; the existing `operator` role is not granted admin access in V1. No browser metadata or form field can confer membership.
+
+`lib/auth/profile.ts` alone creates the server-only privileged client for the four-field membership lookup. This keeps existing RLS and client grants closed; it is not a general-purpose privileged query API. Auth/profile/configuration failures deny access. The protected route-group layout and `requireAdmin()` repeat verification at the server-render boundary; React cache only deduplicates within one render. Future data loaders, Route Handlers and Server Actions must call `requireAdmin()` themselves, including actions invoked from otherwise public routes. Never authorize a mutation from a layout or Proxy result alone.
+
+Login is a bounded, generic-error email/password Server Action; logout revokes the current session and clears its cookies. Denied logins also revoke/clear the session. During provider outages local cookies are still cleared; remote revocation cannot be guaranteed, so retained tokens may remain usable until expiry. Proxy preserves refreshed cookies on both downstream requests and responses, including redirects. All admin responses are private/no-store; public routes bypass Proxy. Redirect destinations are fixed local paths, and Server Actions retain Next.js origin checks. No signup, OAuth, customer authentication or password-reset UI exists.
+
+Required configuration and manual provisioning are documented in README. No remote Auth project has been configured or tested. Focused mocked tests verify authorization and cookie forwarding; real login, refresh, revocation and provider rate-limit checks remain an integration gate.
+
 Admin form → authorized server mutation → normalized draft rows → renderer projection → authenticated preview. Publish → immutable revision → live pointer → cache invalidation. Guest read → slug/status resolution → cached published projection → server-rendered invitation. Client islands handle countdown, gallery, music and RSVP only. Date/time use explicit event timezone; countdown targets an absolute instant.
 
 Catalog demos and real invitations use the same renderer, with fixtures kept outside template definitions. Public HTML includes meaningful content before JavaScript. Metadata and social images derive only from the same published revision. Public invitations default to noindex for privacy; social sharing remains supported. A public URL is not a secret link or access-control mechanism.

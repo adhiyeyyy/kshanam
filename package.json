@@ -15,7 +15,8 @@
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:env": "node --experimental-strip-types --conditions=react-server --test lib/env/env.test.ts"
+    "test:env": "node --experimental-strip-types --conditions=react-server --test lib/env/env.test.ts",
+    "test:auth": "node --experimental-strip-types --conditions=react-server --test lib/auth/auth.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
