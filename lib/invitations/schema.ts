@@ -51,9 +51,14 @@ export const invitationSchema = z.strictObject({
   people: z.array(z.strictObject({ id: key, role: text, name: text, familyText: text.optional() })).min(1).max(100),
   events: z.array(z.strictObject({
     id: key, title: text, start: z.iso.datetime({ offset: true }),
-    end: z.iso.datetime({ offset: true }).optional(), timezone, venueId: key.optional(),
+    end: z.iso.datetime({ offset: true }).optional(), timezone, venueId: key.optional(), description: text.optional(),
   }).refine((event) => !event.end || Date.parse(event.end) >= Date.parse(event.start))).min(1).max(100),
-  venues: z.array(z.strictObject({ id: key, name: text, address: text })).max(100),
+  venues: z.array(z.strictObject({ id: key, name: text, address: text,
+    mapUrl: z.url().refine((value) => {
+      const url = new URL(value);
+      return url.protocol === "https:" && !url.username && !url.password;
+    }, "Map links must use HTTPS without credentials").optional(),
+  })).max(100),
   media: z.array(z.strictObject({
     id: key, kind: z.literal("image"), url: publicUrl, width: z.int().positive(), height: z.int().positive(),
     decorative: z.boolean(), alt: z.string().max(2000),

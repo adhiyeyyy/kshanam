@@ -38,3 +38,12 @@ These are tokens, not verified contrast pairings. Check every text/control state
 Semantic headings/landmarks, one page H1, keyboard-complete interaction, visible focus, accessible field errors and logical reading order. Decorative imagery has empty alt text; meaningful gallery images get editable descriptions. Dialogs trap/restore focus. Countdown updates must not announce every second. Test 200% text zoom, 400% page zoom/reflow and screen-reader reading order.
 
 Support realistic long names, family lines, multiple events and explicit timezone formatting. Multilingual support must be confirmed before promising languages; choose fonts with required glyph coverage. No placeholder customer names/dates may reach publication. Draft preview chrome clearly states “Draft—changes are not live.”
+
+## Ivory Botanical v1 — implemented in Phase 5B
+
+- Paper `#F7F2E8`, location surface `#EEF0E6`, ink `#28372B`, secondary text `#53634F`, sage `#637C63`; champagne `#B6A179` is decorative only. Original SVG branches and 3.5%-opacity procedural paper grain; hairline borders, no shadows.
+- Local serif stack: Iowan Old Style / Palatino / Book Antiqua / Georgia; system sans body, 16px/1.7. Hero names 54–86px on mobile, 100px desktop, wrapping without shrinking; headings 30–42px, labels 14px. No downloaded fonts or artwork.
+- Mobile gutters 20px, standard section padding 64px; at 768px, gutters 32px and padding 96px. Prose width 560px, events 760px, section content 920px. Near-viewport arched hero grows naturally for long names; desktop locations use an illustration/text pair.
+- Four-column live countdown is the sole client component. Hydration placeholders reserve number height; elapsed dates clamp to zero, updates remain silent to assistive technology. Dates remain server-rendered with explicit event timezones.
+- Static composition for all motion preferences; immediate content, native anchor scrolling. Map links use HTTPS, a 48px target, new-tab notice and a 2px visible focus outline. No embedded map, media, music or acquisition branding.
+- Browser review: 320/390/768/1440px with no horizontal overflow; long names at 390/1280px; visible keyboard focus and semantic heading order. Broader multilingual and screen-reader testing remains a launch gate.

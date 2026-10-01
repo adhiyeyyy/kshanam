@@ -6,6 +6,7 @@ import { fixtureTemplate, invitationFixture } from "../../fixtures/invitation.ts
 import { resolveTemplate } from "../../templates/registry.ts";
 import { invitationSchema, themeSchema } from "./schema.ts";
 import { InvitationConfigurationError, InvitationRenderer, prepareInvitation } from "./renderer.ts";
+import { countdownUnits } from "../../components/invitation/countdown.ts";
 
 test("template resolution requires an exact known ID and version", () => {
   assert.equal(resolveTemplate("ivory-botanical", 1)?.version, 1);
@@ -80,4 +81,27 @@ test("semantic render has one main/H1, visible date/venue, escaped text and safe
   assert.ok(!renderToStaticMarkup(createElement(InvitationRenderer, { data: input, template: fixtureTemplate })).includes("<script>"));
   const unavailable = renderToStaticMarkup(createElement(InvitationRenderer, { data: { secret: "DO-NOT-LEAK" }, template: fixtureTemplate }));
   assert.ok(unavailable.includes("Invitation unavailable") && !unavailable.includes("DO-NOT-LEAK"));
+});
+
+test("countdown uses elapsed seconds across offsets and clamps the past to zero", () => {
+  const target = "2030-11-10T10:00:00+05:30";
+  const end = Date.parse(target);
+  assert.deepEqual(countdownUnits(target, end - 90061000), [1, 1, 1, 1]);
+  assert.deepEqual(countdownUnits(target, Date.parse("2030-11-10T04:30:00Z")), [0, 0, 0, 0]);
+  assert.deepEqual(countdownUnits(target, end + 1000), [0, 0, 0, 0]);
+});
+
+test("optional map links are safe and descriptions render as text", () => {
+  for (const mapUrl of ["javascript:alert(1)", "http://example.com", "https://user:secret@example.com"]) {
+    assert.equal(invitationSchema.safeParse({ ...invitationFixture, venues: [{ ...invitationFixture.venues[0], mapUrl }] }).success, false);
+  }
+  const input = { ...invitationFixture,
+    venues: [{ ...invitationFixture.venues[0], mapUrl: "https://www.google.com/maps?q=Garden" }],
+    events: [{ ...invitationFixture.events[0], description: "<script>unsafe</script>" }],
+  };
+  const html = renderToStaticMarkup(createElement(InvitationRenderer, { data: input, template: fixtureTemplate }));
+  assert.ok(html.includes('rel="noopener noreferrer"') && html.includes("View map"));
+  assert.ok(html.includes("&lt;script&gt;") && !html.includes("<script>"));
+  const withoutMap = { ...input, venues: input.venues.map(({ id, name, address }) => ({ id, name, address })) };
+  assert.ok(!renderToStaticMarkup(createElement(InvitationRenderer, { data: withoutMap, template: fixtureTemplate })).includes("View map"));
 });

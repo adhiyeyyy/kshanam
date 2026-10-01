@@ -7,6 +7,9 @@ export const metadata = { title: "Development fixture", robots: { index: false, 
 export default async function DevelopmentInvitationPage() {
   if (process.env.NODE_ENV !== "development") notFound();
   const { invitationFixture, fixtureTemplate } = await import("@/fixtures/invitation");
-  return <><p>Development fixture — fictional information, not a published invitation.</p>
-    <InvitationRenderer data={invitationFixture} template={fixtureTemplate} /></>;
+  const preview = { ...invitationFixture,
+    sections: invitationFixture.sections.map((section) => ({ ...section, enabled: true })),
+  };
+  return <div className="ivory-preview"><p className="ivory-preview-note">Development preview · fictional wedding</p>
+    <InvitationRenderer data={preview} template={fixtureTemplate} /></div>;
 }

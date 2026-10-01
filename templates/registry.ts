@@ -1,4 +1,4 @@
-import { SemanticInvitation } from "../components/invitation/semantic-renderer.ts";
+import { IvoryBotanical } from "./ivory-botanical/v1/renderer.ts";
 import { themeSchema } from "../lib/invitations/schema.ts";
 import type { TemplateDefinition } from "./contracts.ts";
 
@@ -7,10 +7,10 @@ const ivoryV1: TemplateDefinition = Object.freeze({
   id: "ivory-botanical", version: 1, name: "Ivory Botanical",
   supportedSections: Object.freeze(["hero", "welcome", "countdown", "events", "locations", "closing"] as const),
   theme: Object.freeze(themeSchema.parse({
-    background: "#ffffff", surface: "#ffffff", text: "#202020", secondaryText: "#454545", accent: "#303030",
-    headingFont: "serif", bodyFont: "sans-serif", radius: 0, sectionGap: 24, motion: "none",
+    background: "#F7F2E8", surface: "#EEF0E6", text: "#28372B", secondaryText: "#53634F", accent: "#637C63",
+    headingFont: "serif", bodyFont: "sans-serif", radius: 0, sectionGap: 64, motion: "none",
   })),
-  Renderer: SemanticInvitation,
+  Renderer: IvoryBotanical,
 });
 
 export const TemplateRegistry: readonly TemplateDefinition[] = Object.freeze([ivoryV1]);
