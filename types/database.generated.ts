@@ -422,7 +422,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
-          customer_id: string
+          customer_id: string | null
           draft_kind: string | null
           draft_version_id: string | null
           expires_at: string | null
@@ -436,7 +436,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
-          customer_id: string
+          customer_id?: string | null
           draft_kind?: string | null
           draft_version_id?: string | null
           expires_at?: string | null
@@ -450,7 +450,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
-          customer_id?: string
+          customer_id?: string | null
           draft_kind?: string | null
           draft_version_id?: string | null
           expires_at?: string | null

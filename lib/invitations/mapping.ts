@@ -4,7 +4,6 @@ import { draftInputSchema, sectionContent } from "./authoring.ts";
 
 export const storedDraftSchema = z.object({
   id: z.uuid(), slug: z.string(), editCounter: z.int().nonnegative(), templateId: z.literal("ivory-botanical"), templateVersion: z.literal(1),
-  customer: z.object({ name: z.string(), phone: z.string().nullable(), email: z.string().nullable() }),
   version: z.object({ title: z.string(), locale: z.string(), timezone: z.string(), welcome: z.string(), closing: z.string(), primaryEventKey: z.literal("primary") }),
   people: z.array(z.object({ key: z.enum(["person-1", "person-2"]), name: z.string(), role: z.literal("partner"), family: z.string().nullable() })).length(2),
   venues: z.array(z.object({ key: z.literal("venue"), name: z.string(), address: z.string(), mapUrl: z.string().nullable() })).length(1),
@@ -31,7 +30,6 @@ export function draftToForm(value: unknown) {
   const first = draft.people.find((p) => p.key === "person-1")!;
   const second = draft.people.find((p) => p.key === "person-2")!;
   return { id: draft.id, editCounter: draft.editCounter, input: draftInputSchema.parse({
-    customerName: draft.customer.name, phone: draft.customer.phone ?? "", email: draft.customer.email ?? "",
     slug: draft.slug, templateId: draft.templateId, templateVersion: draft.templateVersion,
     locale: draft.version.locale, timezone: draft.version.timezone, person1: first.name, person2: second.name,
     family1: first.family ?? "", family2: second.family ?? "", eventTitle: draft.events[0].title,

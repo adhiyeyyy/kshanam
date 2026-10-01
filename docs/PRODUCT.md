@@ -9,7 +9,7 @@ Kshanam is an operator-managed wedding invitation service: customers select an o
 | Actor | Journey |
 |---|---|
 | Customer | Homepage → catalog → full live demo → Enquire on WhatsApp with template name/ID → staff collect information and payment manually → receive invitation URL. |
-| Admin | Private access gateway → invitation list → create → choose template → enter customer, couple and event details → upload images/audio → configure supported sections → preview → publish → copy URL and send manually. |
+| Admin | Private access gateway → invitation list → create → choose template → enter couple and event details → upload images/audio → configure supported sections → preview → publish → copy URL and send manually. |
 | Guest | Open `/invite/[slug]` → read names/date/events → view gallery, countdown and locations → optionally enable music or submit RSVP. |
 
 ## Deployment surfaces
@@ -21,11 +21,13 @@ The admin deployment must not be exposed openly on the public internet at launch
 ## V1 scope
 
 - Public catalog, original demos, template-specific WhatsApp enquiries, published invitation pages.
-- Private internal admin software, invitation search/status list, structured editor, media management, draft preview, publish/unpublish, manual payment and delivery records.
+- Private internal admin software, invitation search/status list, structured editor, media management, draft preview, publish/unpublish and revision history.
 - Optional sections with validated visibility/order; private RSVP inbox and bounded guest submissions.
 - Three original designs eventually: Ivory Botanical, Heritage Courtyard, Midnight Editorial. Complete Ivory first.
 
-Non-goals: customer accounts/editors, checkout or payment gateway, automated customer messaging, guest accounts, seating plans, marketplace, arbitrary page builder, native apps, microservices and analytics beyond basic operational needs.
+Non-goals: customer CRM/contact storage or CRUD, payment records, customer accounts/editors, checkout or payment gateway, automated customer messaging, guest accounts, seating plans, marketplace, arbitrary page builder, native apps, microservices and analytics beyond basic operational needs.
+
+Creating an invitation requires no customer record or contact fields. Lists identify invitations by couple/title and stable slug.
 
 ## Package assumptions—not customer promises
 
@@ -44,7 +46,7 @@ Non-goals: customer accounts/editors, checkout or payment gateway, automated cus
 
 An invitation has one mutable working draft and zero or more immutable published revisions. Editing a published invitation changes only the draft. Preview is available only on the private admin surface. Publish validates and creates a snapshot, then switches the live pointer atomically; failed publication leaves the live version intact. Repeat publication keeps the slug unchanged. Unpublish removes public availability without deleting the draft or history. Republish and rollback are explicit, logged admin actions. Restoring history first creates a draft; it never silently overwrites live content.
 
-Store payment, approval and URL-delivery status separately from publication state. Payment records do not automatically authorize publication; staff decide. RSVP data is private operational information, never a public guest list.
+WhatsApp handles customer communication, phone/email contacts, enquiries and payment discussions. Kshanam stores invitation-production data only; customer CRM and payment operations are deferred beyond V1. Historical database tables remain private and unused by the V1 workflow. RSVP data is private operational information, never a public guest list.
 
 ## First acceptance target
 

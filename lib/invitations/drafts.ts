@@ -34,7 +34,7 @@ function checkError(error: { code: string } | null) {
   throw new DraftServiceError(messages[error.code] ?? "Unable to access drafts. Check the database configuration and try again.");
 }
 
-const listSchema = z.array(z.object({ id: z.uuid(), slug: z.string(), customer_name: z.string(),
+const listSchema = z.array(z.object({ id: z.uuid(), slug: z.string(), title: z.string(),
   lifecycle_state: z.enum(["draft", "published", "unpublished", "archived"]), updated_at: z.string(),
   draft_version_id: z.uuid().nullable(), published_version_id: z.uuid().nullable(),
   template_id: z.string().nullable(), template_version: z.number().nullable() }));

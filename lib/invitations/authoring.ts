@@ -18,14 +18,14 @@ export const slugSchema = z.string().min(3).max(80).regex(/^[a-z0-9]+(-[a-z0-9]+
 const sectionConfig = z.strictObject({ type: z.enum(["hero", "welcome", "countdown", "events", "locations", "closing"]),
   enabled: z.boolean(), order: z.int().min(0).max(1000) });
 export const draftInputSchema = z.strictObject({
-  customerName: required(200), phone: required(40).regex(/^\+?[0-9 ()-]+$/).refine((s) => s.replace(/\D/g, "").length >= 7 && s.replace(/\D/g, "").length <= 15),
-  email: z.union([z.email().max(320), z.literal("")]), slug: slugSchema,
+  slug: slugSchema,
   templateId: z.literal("ivory-botanical"), templateVersion: z.literal(1),
   locale: invitationSchema.shape.metadata.shape.locale, timezone: invitationSchema.shape.events.element.shape.timezone,
   person1: required(140), person2: required(140), family1: z.string().trim().max(2000), family2: z.string().trim().max(2000),
   eventTitle: required(300), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   venueName: required(300), address: required(2000),
   mapUrl: z.union([invitationSchema.shape.venues.element.shape.mapUrl.unwrap().max(2048).refine((s) => {
+    if (!URL.canParse(s)) return false;
     const url = new URL(s);
     return ["www.google.com", "google.com", "maps.google.com", "maps.app.goo.gl", "goo.gl"].includes(url.hostname)
       && (url.hostname === "maps.app.goo.gl" || url.hostname === "maps.google.com" || url.pathname === "/maps" || url.pathname.startsWith("/maps/"));

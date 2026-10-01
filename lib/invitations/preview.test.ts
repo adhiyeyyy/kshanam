@@ -54,6 +54,11 @@ test("draft operations require admin surface; preview renders only saved public 
   process.env.KSHANAM_ADMIN_ACTOR_ID = actor;
   result = { data: [], error: null };
   assert.deepEqual(await listDrafts(), []);
+  const listing = { id, slug: stored.slug, title: stored.version.title, lifecycle_state: "draft",
+    updated_at: "2030-01-01T00:00:00Z", draft_version_id: id, published_version_id: null,
+    template_id: "ivory-botanical", template_version: 1 };
+  result = { data: [listing], error: null };
+  assert.deepEqual(await listDrafts(), [listing]);
   result = { data: id, error: null };
   assert.equal(await saveDraft(draftToForm(stored).input, id, 2), id);
   result = { data: null, error: { code: "40001" } };
@@ -63,6 +68,9 @@ test("draft operations require admin surface; preview renders only saved public 
   assert.equal(reads, 0);
   result = { data: stored, error: null };
   const preview = (await getDraftPreview(id))!;
+  const withoutCustomer = { ...stored, customer: undefined };
+  result = { data: withoutCustomer, error: null };
+  assert.deepEqual(await getDraftPreview(id), preview);
   assert.deepEqual(preview.template, { id: "ivory-botanical", version: 1 });
   assert.equal(prepareInvitation(preview.data, preview.template).template.Renderer, IvoryBotanical);
   const html = renderToStaticMarkup(createElement(InvitationRenderer, preview));

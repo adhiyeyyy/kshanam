@@ -17,11 +17,14 @@ set local role service_role;
 do $$
 declare
   actor uuid := '00000000-0000-0000-0000-000000000601';
-  payload jsonb := '{"customerName":"Test customer","phone":"+919876543210","email":"test@example.invalid","slug":"test-wedding","templateId":"ivory-botanical","templateVersion":1,"locale":"en-IN","timezone":"Asia/Kolkata","person1":"Test One","person2":"Test Two","family1":"Family one","family2":"","eventTitle":"Wedding","date":"2030-11-10","time":"10:00","startAt":"2030-11-10T04:30:00Z","venueName":"Test venue","address":"Test address","mapUrl":"","welcome":"Welcome","closing":"With love","sections":[{"type":"hero","enabled":true,"order":0},{"type":"welcome","enabled":true,"order":10},{"type":"countdown","enabled":true,"order":20},{"type":"events","enabled":true,"order":30},{"type":"locations","enabled":true,"order":40},{"type":"closing","enabled":true,"order":1000}]}';
+  payload jsonb := '{"slug":"test-wedding","templateId":"ivory-botanical","templateVersion":1,"locale":"en-IN","timezone":"Asia/Kolkata","person1":"Test One","person2":"Test Two","family1":"Family one","family2":"","eventTitle":"Wedding","date":"2030-11-10","time":"10:00","startAt":"2030-11-10T04:30:00Z","venueName":"Test venue","address":"Test address","mapUrl":"","welcome":"Welcome","closing":"With love","sections":[{"type":"hero","enabled":true,"order":0},{"type":"welcome","enabled":true,"order":10},{"type":"countdown","enabled":true,"order":20},{"type":"events","enabled":true,"order":30},{"type":"locations","enabled":true,"order":40},{"type":"closing","enabled":true,"order":1000}]}';
   root uuid; value jsonb; before_count integer; old_version uuid; new_version uuid; pinned uuid;
+  legacy_customer uuid; legacy_value jsonb;
 begin
   perform pg_temp.expect_error(format('select public.admin_save_invitation_draft(%L,null,null,%L)', '00000000-0000-0000-0000-000000000602',payload), '42501');
   root := public.admin_save_invitation_draft(actor,null,null,payload);
+  if (select customer_id from public.invitations where id = root) is not null
+    or (select count(*) from public.customers) <> 0 then raise exception 'Creation requires a customer'; end if;
   set constraints all immediate;
   set constraints all deferred;
   value := public.admin_invitation_draft(actor,root);
@@ -30,7 +33,12 @@ begin
     raise exception 'Creation/pinning failed'; end if;
   select count(*) into before_count from public.customers;
   perform pg_temp.expect_error(format('select public.admin_save_invitation_draft(%L,null,null,%L)',actor,payload), '23505');
-  if (select count(*) from public.customers) <> before_count then raise exception 'Duplicate slug leaked customer'; end if;
+  if (select count(*) from public.customers) <> before_count then raise exception 'Save created a customer'; end if;
+  if value ? 'customer' or value ? 'phone' or value ? 'email' then raise exception 'Read exposes contacts'; end if;
+  if public.admin_invitation_list(actor,0)->0->>'title' <> 'Test One and Test Two'
+    or public.admin_invitation_list(actor,0)->0 ? 'customer_name' then raise exception 'List requires customer data'; end if;
+  perform pg_temp.expect_error(format('select public.admin_save_invitation_draft(%L,null,null,%L)',actor,payload || '{"slug":"contacts-denied","phone":"1234567890"}'), '22023');
+  perform pg_temp.expect_error(format('update public.invitations set customer_id=%L where id=%L',gen_random_uuid(),root), '23503');
   perform pg_temp.expect_error(format('select public.admin_save_invitation_draft(%L,null,null,%L)',actor,payload || '{"slug":"admin"}'), '22023');
   perform pg_temp.expect_error(format('select public.admin_save_invitation_draft(%L,null,null,%L)',actor,payload || '{"slug":"wrong-template","templateVersion":2}'), '22023');
   perform pg_temp.expect_error(format('select public.admin_save_invitation_draft(%L,%L,0,%L)',actor,root,payload), '40001');
@@ -43,6 +51,15 @@ begin
   if public.admin_invitation_draft(actor,root) <> value then raise exception 'Stale save overwrote the draft'; end if;
   if jsonb_array_length(public.admin_invitation_list(actor,0)) < 1 then raise exception 'List failed'; end if;
   perform pg_temp.expect_error(format('select public.admin_invitation_draft(%L,%L)', '00000000-0000-0000-0000-000000000602',root), '42501');
+
+  -- Existing customer-linked invitations remain editable without reading or changing contacts.
+  insert into public.customers(name,phone,email) values ('Historical customer','1234567890','legacy@example.invalid') returning id into legacy_customer;
+  update public.invitations set customer_id=legacy_customer where id=root;
+  select to_jsonb(c) into legacy_value from public.customers c where id=legacy_customer;
+  perform public.admin_save_invitation_draft(actor,root,2,payload || '{"person1":"Edited One"}');
+  if (select to_jsonb(c) from public.customers c where id=legacy_customer) <> legacy_value
+    or (select customer_id from public.invitations where id=root) <> legacy_customer then raise exception 'Historical customer changed'; end if;
+  if public.admin_invitation_draft(actor,root) ? 'customer' then raise exception 'Historical contacts exposed'; end if;
 
   -- Test-only published history plus a separate active draft. Production has no publishing API.
   select draft_version_id into old_version from public.invitations where id = root;

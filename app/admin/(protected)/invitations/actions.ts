@@ -9,7 +9,7 @@ export async function saveInvitation(id: string | null, _previous: { error: stri
   const text = (name: string) => form.get(name);
   const [templateId, version] = String(text("template") ?? "").split("@");
   const input = {
-    customerName: text("customerName"), phone: text("phone"), email: text("email"), slug: text("slug"),
+    slug: text("slug"),
     templateId, templateVersion: Number(version), locale: text("locale"), timezone: text("timezone"),
     person1: text("person1"), person2: text("person2"), family1: text("family1"), family2: text("family2"),
     eventTitle: text("eventTitle"), date: text("date"), time: text("time"), venueName: text("venueName"),

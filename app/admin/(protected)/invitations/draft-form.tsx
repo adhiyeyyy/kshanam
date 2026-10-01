@@ -7,7 +7,6 @@ import { saveInvitation } from "./actions";
 
 type Field = Exclude<keyof DraftInput, "sections" | "templateId" | "templateVersion">;
 const groups: { title: string; fields: { key: Field; label: string; type?: string; optional?: boolean; long?: boolean; max: number }[] }[] = [
-  { title: "Customer (private)", fields: [{ key: "customerName", label: "Customer name", max: 200 }, { key: "phone", label: "Phone", type: "tel", max: 40 }, { key: "email", label: "Email", type: "email", optional: true, max: 320 }] },
   { title: "Invitation", fields: [{ key: "slug", label: "Slug — lowercase letters, numbers and hyphens", max: 80 }, { key: "locale", label: "Locale (for example en-IN)", max: 35 }, { key: "timezone", label: "Timezone (for example Asia/Kolkata)", max: 100 }] },
   { title: "People", fields: [{ key: "person1", label: "Person 1 display name", max: 140 }, { key: "family1", label: "Person 1 family/subtext", optional: true, max: 2000 }, { key: "person2", label: "Person 2 display name", max: 140 }, { key: "family2", label: "Person 2 family/subtext", optional: true, max: 2000 }] },
   { title: "Primary event", fields: [{ key: "eventTitle", label: "Event title", max: 300 }, { key: "date", label: "Event date", type: "date", max: 10 }, { key: "time", label: "Start time in the selected timezone", type: "time", max: 5 }] },

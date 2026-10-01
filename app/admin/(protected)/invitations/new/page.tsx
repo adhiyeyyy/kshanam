@@ -6,7 +6,7 @@ import { DraftForm } from "../draft-form";
 export default async function NewInvitationPage() {
   requireAdminSurface();
   const initial: DraftInput = {
-    customerName: "", phone: "", email: "", slug: "", templateId: authoringTemplate.id as "ivory-botanical", templateVersion: 1,
+    slug: "", templateId: authoringTemplate.id as "ivory-botanical", templateVersion: 1,
     locale: "en-IN", timezone: "Asia/Kolkata", person1: "", person2: "", family1: "", family2: "",
     eventTitle: "Wedding ceremony", date: "", time: "", venueName: "", address: "", mapUrl: "", welcome: "", closing: "", sections: defaultSections,
   };

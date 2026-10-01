@@ -4,6 +4,7 @@ const key = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 const text = z.string().trim().min(1).max(2000);
 const ids = z.array(key).min(1).max(100);
 const publicUrl = z.url({ protocol: /^https$/ }).refine((value) => {
+  if (!URL.canParse(value)) return false;
   const url = new URL(value);
   return !url.username && !url.password && !url.search && !url.hash;
 }, "Use an unsigned public HTTPS URL without credentials or query parameters");
@@ -55,6 +56,7 @@ export const invitationSchema = z.strictObject({
   }).refine((event) => !event.end || Date.parse(event.end) >= Date.parse(event.start))).min(1).max(100),
   venues: z.array(z.strictObject({ id: key, name: text, address: text,
     mapUrl: z.url().refine((value) => {
+      if (!URL.canParse(value)) return false;
       const url = new URL(value);
       return url.protocol === "https:" && !url.username && !url.password;
     }, "Map links must use HTTPS without credentials").optional(),
