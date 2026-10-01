@@ -1,12 +1,12 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { requireAdmin } from "../auth/require-admin";
+import { requireAdmin } from "../auth/require-admin.ts";
 import { getSupabaseEnvironment } from "../env/public.ts";
 import { getSupabaseSecretKey } from "../env/server.ts";
 import type { DraftDatabase } from "../../types/draft-database.generated.ts";
 import { validateDraft } from "./authoring.ts";
-import { draftToForm } from "./mapping.ts";
+import { draftToForm, draftToRenderModel, storedDraftSchema } from "./mapping.ts";
 
 export class DraftServiceError extends Error {}
 function client() {
@@ -39,12 +39,22 @@ export async function listDrafts(page = 0) {
   checkError(error);
   return listSchema.parse(data);
 }
-export async function getDraft(id: string) {
+async function getStoredDraft(id: string) {
   const admin = await requireAdmin();
   if (!z.uuid().safeParse(id).success) return null;
   const { data, error } = await client().rpc("admin_invitation_draft", { actor: admin.id, invitation: id });
   checkError(error);
+  return data;
+}
+export async function getDraft(id: string) {
+  const data = await getStoredDraft(id);
   return data === null ? null : draftToForm(data);
+}
+export async function getDraftPreview(id: string) {
+  const data = await getStoredDraft(id);
+  if (data === null) return null;
+  const draft = storedDraftSchema.parse(data);
+  return { data: draftToRenderModel(draft), template: { id: draft.templateId, version: draft.templateVersion } };
 }
 export async function saveDraft(input: unknown, id: string | null, counter: unknown) {
   const admin = await requireAdmin();

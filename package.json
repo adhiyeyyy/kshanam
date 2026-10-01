@@ -18,7 +18,8 @@
     "test:env": "node --experimental-strip-types --conditions=react-server --test lib/env/env.test.ts",
     "test:auth": "node --experimental-strip-types --conditions=react-server --test lib/auth/auth.test.ts",
     "test:templates": "node --experimental-strip-types --test lib/invitations/renderer.test.ts",
-    "test:drafts": "node --experimental-strip-types --test lib/invitations/authoring.test.ts"
+    "test:drafts": "node --experimental-strip-types --test lib/invitations/authoring.test.ts",
+    "test:preview": "node --experimental-strip-types --experimental-test-module-mocks --test lib/invitations/preview.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

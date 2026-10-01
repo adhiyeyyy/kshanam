@@ -38,6 +38,9 @@ begin
   value := public.admin_invitation_draft(actor,root);
   if value->>'editCounter' <> '2' or value->'people'->0->>'name' <> 'Edited One'
     or (value->'sections'->1->>'enabled')::boolean then raise exception 'Update failed'; end if;
+  -- Two editors loaded counter 1: the first save above wins, the stale save cannot overwrite it.
+  perform pg_temp.expect_error(format('select public.admin_save_invitation_draft(%L,%L,1,%L)',actor,root,payload || '{"person1":"Stale overwrite"}'), '40001');
+  if public.admin_invitation_draft(actor,root) <> value then raise exception 'Stale save overwrote the draft'; end if;
   if jsonb_array_length(public.admin_invitation_list(actor,0)) < 1 then raise exception 'List failed'; end if;
   perform pg_temp.expect_error(format('select public.admin_invitation_draft(%L,%L)', '00000000-0000-0000-0000-000000000602',root), '42501');
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import type { DraftInput, SectionConfig } from "@/lib/invitations/authoring";
 import { saveInvitation } from "./actions";
 
@@ -63,6 +64,7 @@ export function DraftForm({ initial, id = null, editCounter = 0, templateName, r
         })}
       </fieldset>
       <button type="submit" disabled={pending} className="min-h-11 border px-4 py-2 disabled:opacity-50">{pending ? "Saving…" : "Save draft"}</button>
+      {id && <p>{dirty || pending ? "Save changes before previewing." : <Link href={`/admin/invitations/${id}/preview`} prefetch={false} className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2">Preview saved draft</Link>}</p>}
     </fieldset>
   </form>;
 }
