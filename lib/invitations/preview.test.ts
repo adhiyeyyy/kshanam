@@ -2,49 +2,63 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { defaultSections } from "./authoring.ts";
+import { defaultSections, validateDraft } from "./authoring.ts";
+import { draftToForm } from "./mapping.ts";
 import { InvitationRenderer, InvitationConfigurationError, prepareInvitation } from "./renderer.ts";
 import { IvoryBotanical } from "../../templates/ivory-botanical/v1/renderer.ts";
 
 const id = "00000000-0000-4000-8000-000000000601";
 const actor = "00000000-0000-4000-8000-000000000602";
-let allowed = true;
 let reads = 0;
 let result: { data: unknown; error: { code: string; message?: string } | null };
-const denied = new Error("NEXT_REDIRECT");
 mock.module("server-only", { namedExports: {} });
-mock.module("../auth/require-admin.ts", { namedExports: {
-  requireAdmin: async () => { if (!allowed) throw denied; return { id: actor }; },
-} });
 mock.module("@supabase/supabase-js", { namedExports: {
   createClient: () => ({ rpc: async (name: string, args: unknown) => {
     reads++;
-    assert.equal(name, "admin_invitation_draft");
-    assert.deepEqual(args, { actor, invitation: id });
+    if (name === "admin_invitation_draft") assert.deepEqual(args, { actor, invitation: id });
+    else if (name === "admin_invitation_list") assert.deepEqual(args, { actor, page: 0 });
+    else {
+      assert.equal(name, "admin_save_invitation_draft");
+      assert.deepEqual(args, { actor, invitation: id, expected_counter: 2, payload: validateDraft(draftToForm(stored).input) });
+    }
     return result;
   } }),
 } });
-const { getDraftPreview, DraftServiceError } = await import("./drafts.ts");
+const { getDraft, getDraftPreview, listDrafts, saveDraft, DraftServiceError } = await import("./drafts.ts");
 
 const stored = {
   id, slug: "saved-draft", editCounter: 2, templateId: "ivory-botanical", templateVersion: 1,
   customer: { name: "PRIVATE-CUSTOMER", phone: "+919876543210", email: "private@example.invalid", notes: "PRIVATE-NOTES" },
   version: { title: "Asha and Kiran", locale: "en-IN", timezone: "Asia/Kolkata", welcome: "Saved welcome", closing: "With love", primaryEventKey: "primary" },
   people: [{ key: "person-1", name: "Asha", role: "partner", family: null }, { key: "person-2", name: "Kiran", role: "partner", family: null }],
-  venues: [{ key: "venue", name: "Garden", address: "Garden address", mapUrl: null }],
+  venues: [{ key: "venue", name: "Garden", address: "Garden address", mapUrl: "https://maps.google.com/?q=Garden" }],
   events: [{ key: "primary", title: "Wedding", start: "2030-11-10T04:30:00Z", timezone: "Asia/Kolkata", venueKey: "venue", date: "2030-11-10", time: "10:00" }],
   sections: defaultSections, payments: "PRIVATE-PAYMENT", operations: "PRIVATE-OPERATIONS", admin: "PRIVATE-ADMIN",
 };
 
-test("private preview authorizes before reading, renders only saved public data, and fails closed", async () => {
+test("draft operations require admin surface; preview renders only saved public data and fails closed", async () => {
   // Mock transport only; no configured project, account or network is needed.
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://unit.example.invalid";
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "unit-public";
   process.env.SUPABASE_SECRET_KEY = "unit-server";
-  allowed = false;
-  await assert.rejects(getDraftPreview(id), (error) => error === denied);
+  process.env.KSHANAM_ADMIN_ACTOR_ID = actor;
+  process.env.KSHANAM_SURFACE = "public";
+  for (const operation of [() => listDrafts(), () => getDraft(id), () => getDraftPreview(id), () => saveDraft({}, null, null)]) {
+    await assert.rejects(operation(), (error: unknown) => error instanceof Error && "digest" in error && error.digest === "NEXT_HTTP_ERROR_FALLBACK;404");
+  }
   assert.equal(reads, 0);
-  allowed = true;
+  process.env.KSHANAM_SURFACE = "admin";
+  delete process.env.KSHANAM_ADMIN_ACTOR_ID;
+  await assert.rejects(getDraftPreview(id), DraftServiceError);
+  assert.equal(reads, 0);
+  process.env.KSHANAM_ADMIN_ACTOR_ID = actor;
+  result = { data: [], error: null };
+  assert.deepEqual(await listDrafts(), []);
+  result = { data: id, error: null };
+  assert.equal(await saveDraft(draftToForm(stored).input, id, 2), id);
+  result = { data: null, error: { code: "40001" } };
+  await assert.rejects(saveDraft(draftToForm(stored).input, id, 2), /changed in another session/);
+  reads = 0;
   assert.equal(await getDraftPreview("invalid-id"), null);
   assert.equal(reads, 0);
   result = { data: stored, error: null };

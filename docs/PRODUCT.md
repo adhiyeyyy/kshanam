@@ -1,6 +1,6 @@
 # Kshanam product specification
 
-Status: Phase 1 specification. Implementation has not started. This document owns product scope; technical contracts live in the other five documents.
+Status: Product contract; draft authoring and private preview are implemented. This document owns product scope; technical contracts live in the other five documents.
 
 ## Definition and journeys
 
@@ -9,13 +9,19 @@ Kshanam is an operator-managed wedding invitation service: customers select an o
 | Actor | Journey |
 |---|---|
 | Customer | Homepage → catalog → full live demo → Enquire on WhatsApp with template name/ID → staff collect information and payment manually → receive invitation URL. |
-| Admin | Login → invitation list → create → choose template → enter customer, couple and event details → upload images/audio → configure supported sections → preview → publish → copy URL and send manually. |
+| Admin | Private access gateway → invitation list → create → choose template → enter customer, couple and event details → upload images/audio → configure supported sections → preview → publish → copy URL and send manually. |
 | Guest | Open `/invite/[slug]` → read names/date/events → view gallery, countdown and locations → optionally enable music or submit RSVP. |
+
+## Deployment surfaces
+
+`kshanam.in` serves customers: homepage, templates, demos, future WhatsApp enquiries and published invitation URLs. A separate internal admin deployment/subdomain serves only our operators. No signup, customer authentication, in-app admin login or logout UI exists.
+
+The admin deployment must not be exposed openly on the public internet at launch. Production requires Tailscale, Cloudflare Access or an equivalent private network/access gateway, including protection against direct origin bypass. The app itself shows no login screen. Public mode denies every `/admin` route.
 
 ## V1 scope
 
 - Public catalog, original demos, template-specific WhatsApp enquiries, published invitation pages.
-- Allowlisted admin login, invitation search/status list, structured editor, media management, draft preview, publish/unpublish, manual payment and delivery records.
+- Private internal admin software, invitation search/status list, structured editor, media management, draft preview, publish/unpublish, manual payment and delivery records.
 - Optional sections with validated visibility/order; private RSVP inbox and bounded guest submissions.
 - Three original designs eventually: Ivory Botanical, Heritage Courtyard, Midnight Editorial. Complete Ivory first.
 
@@ -36,7 +42,7 @@ Non-goals: customer accounts/editors, checkout or payment gateway, automated cus
 
 `draft → published → unpublished → archived`. Expiry is optional and disabled until commercial policy is agreed. Deletion is a separate controlled retention process.
 
-An invitation has one mutable working draft and zero or more immutable published revisions. Editing a published invitation changes only the draft. Preview is authenticated. Publish validates and creates a snapshot, then switches the live pointer atomically; failed publication leaves the live version intact. Repeat publication keeps the slug unchanged. Unpublish removes public availability without deleting the draft or history. Republish and rollback are explicit, logged admin actions. Restoring history first creates a draft; it never silently overwrites live content.
+An invitation has one mutable working draft and zero or more immutable published revisions. Editing a published invitation changes only the draft. Preview is available only on the private admin surface. Publish validates and creates a snapshot, then switches the live pointer atomically; failed publication leaves the live version intact. Repeat publication keeps the slug unchanged. Unpublish removes public availability without deleting the draft or history. Republish and rollback are explicit, logged admin actions. Restoring history first creates a draft; it never silently overwrites live content.
 
 Store payment, approval and URL-delivery status separately from publication state. Payment records do not automatically authorize publication; staff decide. RSVP data is private operational information, never a public guest list.
 

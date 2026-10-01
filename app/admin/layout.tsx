@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { requireAdminSurface } from "@/lib/admin/access";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-// Login remains public. Proxy covers /admin/*; the protected group also verifies access.
 export default function AdminLayout({ children }: { children: ReactNode }) {
+  requireAdminSurface();
   return children;
 }

@@ -2,16 +2,15 @@
 
 ## System and boundaries
 
-One Next.js application using TypeScript and Tailwind CSS, deployed on Vercel. Supabase supplies PostgreSQL, admin Auth and Storage. No FastAPI or separate services in V1. Pin supported dependency versions when implementation starts.
+One Next.js application using TypeScript and Tailwind CSS, deployed on Vercel. Supabase supplies PostgreSQL and Storage; existing Auth-owned profile identities remain a database provisioning contract. No FastAPI or separate services in V1. Pin supported dependency versions when implementation starts.
 
 | Surface | Routes | Access/rendering |
 |---|---|---|
 | Marketing | `/`, `/templates` | Public, cacheable; catalog reads only published template metadata. |
 | Demo | `/templates/[templateId]` | Full live renderer using separate fictional fixtures; visible WhatsApp enquiry CTA. Unknown/retired IDs show an intentional unavailable state. |
 | Invitation | `/invite/[slug]` | Public sanitized published snapshot; unavailable invitations return generic 404/noindex. |
-| Login | `/admin/login` | Public login screen; successful authentication must also pass admin membership checks. |
-| Operations | `/admin`, `/admin/invitations`, `/admin/invitations/new`, `/admin/invitations/[id]` | Authenticated server-rendered screens and authorized mutations; no-store. |
-| Preview | `/admin/invitations/[id]/preview` | Authenticated draft renderer, no-store/noindex; never a public token link in V1. |
+| Operations | `/admin`, `/admin/invitations`, `/admin/invitations/new`, `/admin/invitations/[id]` | Private admin-surface server-rendered screens and mutations; no-store. |
+| Preview | `/admin/invitations/[id]/preview` | Private admin-surface draft renderer, no-store/noindex; never a public token link in V1. |
 | Template inventory | `/admin/templates` | Read-only manifest/version/availability inventory; no template-code editor. |
 | Guest write | `POST /api/invitations/[slug]/rsvp` | Separate validated, rate-limited write endpoint; no public response listing. |
 
@@ -19,39 +18,45 @@ Route groups separate public and admin layouts without changing URLs. Shared dom
 
 ## Data and rendering
 
-### Implemented Phase 4 admin boundary
+### Public/private surface boundary
 
-`proxy.ts` matches `/admin/:path*` and exempts only `/admin/login`. Each protected request uses Supabase SSR cookies, verifies the user with `auth.getUser()`, and performs an uncached lookup of that user's `profiles` row. Access requires `active = true` and `role = 'admin'`; the existing `operator` role is not granted admin access in V1. No browser metadata or form field can confer membership.
+One codebase has separate deployments: `kshanam.in` uses `KSHANAM_SURFACE=public`; a separate internal admin deployment/subdomain uses `KSHANAM_SURFACE=admin`. Missing or invalid values fail closed to public mode. Public marketing routes remain available in both modes; public navigation contains no admin links. Public invitation database loading/publishing is not implemented.
 
-`lib/auth/profile.ts` alone creates the server-only privileged client for the four-field membership lookup. This keeps existing RLS and client grants closed; it is not a general-purpose privileged query API. Auth/profile/configuration failures deny access. The protected route-group layout and `requireAdmin()` repeat verification at the server-render boundary; React cache only deduplicates within one render. Future data loaders, Route Handlers and Server Actions must call `requireAdmin()` themselves, including actions invoked from otherwise public routes. Never authorize a mutation from a layout or Proxy result alone.
+`proxy.ts` matches `/admin/:path*` and returns 404 in public mode, with private/no-store and noindex headers. The root admin layout repeats `requireAdminSurface()`, and every draft data/action boundary independently checks it before accessing Supabase. The retained `(protected)` route group is organizational only. There is no app login, signup, logout, cookie session refresh or Supabase Auth route gate; `/admin/login` has been removed. The surface variable does not authenticate a person.
 
-Login is a bounded, generic-error email/password Server Action; logout revokes the current session and clears its cookies. Denied logins also revoke/clear the session. During provider outages local cookies are still cleared; remote revocation cannot be guaranteed, so retained tokens may remain usable until expiry. Proxy preserves refreshed cookies on both downstream requests and responses, including redirects. All admin responses are private/no-store; public routes bypass Proxy. Redirect destinations are fixed local paths, and Server Actions retain Next.js origin checks. No signup, OAuth, customer authentication or password-reset UI exists.
+Before production, the entire admin deployment and origin must be behind Tailscale, Cloudflare Access or an equivalent private access gateway. It must not be exposed openly on the public internet. Deny alternate-hostname/direct-origin bypass. Gateway access is the operator authorization boundary; Next.js Server Action origin checks remain enabled.
 
-Required configuration and manual provisioning are documented in README. No remote Auth project has been configured or tested. Focused mocked tests verify authorization and cookie forwarding; real login, refresh, revocation and provider rate-limit checks remain an integration gate.
-
-Admin form → authorized server mutation → normalized draft rows → renderer projection → authenticated preview. Publish → immutable revision → live pointer → cache invalidation. Guest read → slug/status resolution → cached published projection → server-rendered invitation. Client islands handle countdown, gallery, music and RSVP only. Date/time use explicit event timezone; countdown targets an absolute instant.
+Admin form → server surface guard → normalized draft rows → allowlisted renderer projection → private preview. Future publishing and guest reads remain separate implementation phases.
 
 ### Implemented Phase 6A draft authoring
 
-`/admin/invitations` lists 50 records per page; `/new` creates a customer/root/draft and `[id]` edits an active draft. Approved admins manage all invitations under the existing membership model. Every read/save in `lib/invitations/drafts.ts` independently calls `requireAdmin()`; service credentials stay in that server-only module. No browser table access or RLS policy was added.
+`/admin/invitations` lists 50 records per page; `/new` creates a customer/root/draft and `[id]` edits an active draft. Private operators manage all invitations using a server-configured actor. Every read/save in `lib/invitations/drafts.ts` independently calls `requireAdminSurface()`; service credentials stay in that server-only module. No browser table access or RLS policy was added.
 
-Three service-role-only, security-invoker RPCs perform list/read/transactional save and independently recheck active admin membership. Saves lock the root/version, compare the submitted edit counter and increment it; stale edits return a reload message. Slugs and template pins stay fixed after creation. Code-owned Ivory v1 metadata is registered on the first authorized save, without customer seeds or template release. Richer unsupported drafts are refused rather than discarded; published rows/pointers remain untouched.
+`KSHANAM_ADMIN_ACTOR_ID` supplies a trusted server-configured UUID, never a browser claim. Provision its Auth identity and matching active admin profile through trusted administration because the unchanged profile foreign key requires it; the app does not sign this identity in. All operations share this database attribution identity. Three service-role-only, security-invoker RPCs perform list/read/transactional save and independently recheck active admin membership. Saves lock the root/version, compare the submitted edit counter and increment it; stale edits return a reload message. Slugs and template pins stay fixed after creation. Code-owned Ivory v1 metadata is registered on the first authorized save, without customer seeds or template release. Richer unsupported drafts are refused rather than discarded; published rows/pointers remain untouched.
 
 `authoring.ts` validates bounded fields, section registry rules, exact template identity, Google Maps URLs and timezone-aware event instants. `mapping.ts` is a pure allowlisted normalized-draft → validated public-render projection; customer contacts, notes and operational/admin fields never enter it. The editor uses controlled inputs, pending/unsaved/error states and save redirects. Templates remain independent of the database.
 
-Native PostgreSQL migration/rollback tests and pure domain tests cover persistence, conflicts, access denial and projection privacy. RPC argument/result SDK types are generated from the migrated native database; full table types remain deferred because this service uses RPCs only. Real Supabase Auth/PostgREST browser CRUD remains an integration gate; no Auth bypass or demo accounts are provided.
+Native PostgreSQL migration/rollback tests and pure domain tests cover persistence, conflicts, access denial and projection privacy. RPC argument/result SDK types are generated from the migrated native database; full table types remain deferred because this service uses RPCs only. Real Supabase/PostgREST browser CRUD remains an integration gate; no demo accounts are provided.
 
 ### Implemented Phase 6B private draft preview
 
-`/admin/invitations/[id]/preview` reads the last saved active draft through `getDraftPreview()` and the same private RPC loader as the editor. The loader verifies `requireAdmin()` before validating IDs or accessing Supabase; the RPC independently rechecks membership. The inherited dynamic admin layout and Proxy keep responses private/no-store and metadata sets noindex/nofollow.
+`/admin/invitations/[id]/preview` reads the last saved active draft through `getDraftPreview()` and the same private RPC loader as the editor. The loader verifies `requireAdminSurface()` before validating IDs or accessing Supabase; the RPC independently rechecks membership. The inherited dynamic admin layout and Proxy keep responses private/no-store and metadata sets noindex/nofollow.
 
 The existing `draftToRenderModel()` mapper allowlists normalized content and validates the public Zod projection through `prepareInvitation()`. Only that projection and the stored exact template pin reach `InvitationRenderer`, which resolves `ivory-botanical@1` to the real Ivory Botanical component. Customer/contact, payment, operations, counters and admin fields are excluded. Preview performs no writes, publication or template-version mutations.
 
-Separate private navigation displays Draft Preview and Back to editor outside the invitation. The editor offers Preview saved draft only after save, hides it while dirty/pending, and disables prefetch so navigation reads current saved data. Missing invitations/no active draft show an unavailable 404; malformed data and unsupported pins show a generic review message. Auth redirects propagate, and database details are not displayed.
+Separate private navigation displays Draft Preview and Back to editor outside the invitation. The editor offers Preview saved draft only after save, hides it while dirty/pending, and disables prefetch so navigation reads current saved data. Missing invitations/no active draft show an unavailable 404; malformed data and unsupported pins show a generic review message. Surface denials propagate, and database details are not displayed.
 
-Phase 6B local tests cover the authorized loader, exact renderer, current saved copy, privacy and invalid/missing data. Rollback SQL tests exercise two saves with the same prior counter: the first succeeds, the stale second returns `40001` and leaves the winning draft unchanged. On 2026-10-01 this workspace has no Supabase environment values, `.env.local` or linked project, so real login/approved-profile/CRUD/logout/revoked-access and authenticated mobile/desktop browser checks remain unverified. Production browser verification confirms unauthenticated preview redirects to login; HTTP checks confirm private/no-store headers and admin noindex. All 20 focused tests, local database tests, lint, typecheck and production build pass. No remote migration or resource change was attempted.
+Focused tests cover surface denial before database access, admin mode without an app session, the exact renderer, current saved copy, privacy and invalid/missing data. Rollback SQL tests verify that a stale save returns `40001` and leaves the winning draft unchanged. Real saved-draft browser integration remains pending secure server-secret and actor provisioning; no real CRUD result is claimed.
 
 Catalog demos and real invitations use the same renderer, with fixtures kept outside template definitions. Public HTML includes meaningful content before JavaScript. Metadata and social images derive only from the same published revision. Public invitations default to noindex for privacy; social sharing remains supported. A public URL is not a secret link or access-control mechanism.
+
+### Phase 6C development integration — in progress
+
+The confirmed development-only `kshanam-dev` project (`fslkrjddxljrzhlaskoj`) is provisioned in the personal `upload` organization, Mumbai region. All three committed migrations were applied to an empty database; remote recorded SQL matches Git exactly. MCP assigned its own migration timestamps; README records the mapping, and repository migrations/history are not rewritten.
+
+Remote inspection confirms all 21 application tables have RLS enabled, no anonymous read/insert grants and no authenticated read grants. Admin RPCs remain service-role-only, security-invoker functions. Requests using the actual public key cannot read/write customers or invoke the admin-list RPC. Advisors report only the intentional RLS-without-policies informational findings; no permissive policies were added.
+
+The ignored local environment has the development URL/public key. Secure server-secret and active actor provisioning remain pending. The project's Auth API was observed with signups enabled; disable unused registration/providers through trusted administration. No real browser CRUD/preview or remote conflict result is claimed. No customer, invitation or admin records have been seeded. Native-generated draft RPC types remain in use because their nullable creation arguments match the existing SQL contract.
 
 ## Publishing and caching
 
@@ -65,7 +70,7 @@ No-store applies to previews, admin responses and RSVP writes. Unpublish affects
 
 ## Storage and security
 
-- Provision admins manually; disable public registration. Supabase Auth proves identity; an active database membership authorizes every admin read/write and database policy. Do not trust UI hiding or user-editable profile metadata.
+- External private access authorizes operators. Provision the server actor manually; RPCs recheck its active admin profile. Disable public registration. Never trust browser actor IDs, UI hiding or user-editable metadata.
 - RLS defaults to deny. Anonymous clients cannot read base invitation, customer, payment or RSVP tables. Server-only public loaders return allowlisted projections. Service-role credentials never reach browsers; narrowly scoped database functions must enforce authorization and safe search paths.
 - Draft uploads are private, owner-authorized and size/type validated. Verify actual media type, strip image metadata, reject executable/SVG/HTML uploads, and generate bounded image variants. Keep audio licensed and optional.
 - Publish copies only approved media derivatives into immutable public object keys. Finish storage preparation before the database transaction; reference only ready objects. Failed publishes leave collectible unreferenced objects, never partially live pages.
@@ -73,4 +78,4 @@ No-store applies to previews, admin responses and RSVP writes. Unpublish affects
 
 ## Deployment
 
-Separate development/preview and production Supabase projects, secrets and storage. Version SQL migrations in the repository; apply forward-compatible migrations before application rollout. Never connect preview deployments to production customer data. Keep old template renderers/assets during deployment and rollback. Add publish/error logs without PII, health checks, database backups with restore rehearsal, and reference-aware media cleanup. Measure representative mobile performance and traffic before promising capacity. No cloud resources are created during Phase 1.
+`kshanam.in` is the public customer deployment (`public`). A separate internal admin deployment/subdomain (`admin`) requires external private access protection before production, including its origin; no in-app login screen exists. Keep server database credentials only on the admin deployment. Separate development/preview and production Supabase projects, secrets and storage. Version SQL migrations in the repository; apply forward-compatible migrations before application rollout. Never connect preview deployments to production customer data. Keep old template renderers/assets during deployment and rollback. Add publish/error logs without PII, health checks, database backups with restore rehearsal, and reference-aware media cleanup. Measure representative mobile performance and traffic before promising capacity. No cloud resources are created during Phase 1.

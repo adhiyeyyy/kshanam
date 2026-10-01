@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { requireAdmin } from "../auth/require-admin.ts";
+import { requireAdminSurface } from "../admin/access.ts";
 import { getSupabaseEnvironment } from "../env/public.ts";
 import { getSupabaseSecretKey } from "../env/server.ts";
 import type { DraftDatabase } from "../../types/draft-database.generated.ts";
@@ -9,6 +9,12 @@ import { validateDraft } from "./authoring.ts";
 import { draftToForm, draftToRenderModel, storedDraftSchema } from "./mapping.ts";
 
 export class DraftServiceError extends Error {}
+function adminActor() {
+  requireAdminSurface();
+  const actor = z.uuid().safeParse(process.env.KSHANAM_ADMIN_ACTOR_ID);
+  if (!actor.success) throw new DraftServiceError("Configure KSHANAM_ADMIN_ACTOR_ID with an active admin profile UUID before using drafts.");
+  return actor.data;
+}
 function client() {
   const { url } = getSupabaseEnvironment();
   return createClient<DraftDatabase>(url, getSupabaseSecretKey(), {
@@ -33,16 +39,16 @@ const listSchema = z.array(z.object({ id: z.uuid(), slug: z.string(), customer_n
   draft_version_id: z.uuid().nullable(), published_version_id: z.uuid().nullable(),
   template_id: z.string().nullable(), template_version: z.number().nullable() }));
 export async function listDrafts(page = 0) {
-  const admin = await requireAdmin();
+  const actor = adminActor();
   z.int().min(0).max(100000).parse(page);
-  const { data, error } = await client().rpc("admin_invitation_list", { actor: admin.id, page });
+  const { data, error } = await client().rpc("admin_invitation_list", { actor, page });
   checkError(error);
   return listSchema.parse(data);
 }
 async function getStoredDraft(id: string) {
-  const admin = await requireAdmin();
+  const actor = adminActor();
   if (!z.uuid().safeParse(id).success) return null;
-  const { data, error } = await client().rpc("admin_invitation_draft", { actor: admin.id, invitation: id });
+  const { data, error } = await client().rpc("admin_invitation_draft", { actor, invitation: id });
   checkError(error);
   return data;
 }
@@ -57,12 +63,12 @@ export async function getDraftPreview(id: string) {
   return { data: draftToRenderModel(draft), template: { id: draft.templateId, version: draft.templateVersion } };
 }
 export async function saveDraft(input: unknown, id: string | null, counter: unknown) {
-  const admin = await requireAdmin();
+  const actor = adminActor();
   const invitation = z.uuid().nullable().parse(id);
   const expected = invitation ? z.int().nonnegative().parse(counter) : null;
   const payload = validateDraft(input);
   const { data, error } = await client().rpc("admin_save_invitation_draft", {
-    actor: admin.id, invitation, expected_counter: expected, payload,
+    actor, invitation, expected_counter: expected, payload,
   });
   checkError(error);
   return z.uuid().parse(data);

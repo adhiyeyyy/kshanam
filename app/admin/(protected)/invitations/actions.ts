@@ -21,7 +21,7 @@ export async function saveInvitation(id: string | null, _previous: { error: stri
   catch (error) {
     if (error instanceof z.ZodError) return { error: `Check these fields: ${[...new Set(error.issues.map((issue) => issue.path[0] ?? "draft"))].join(", ")}. Required sections and positions must be valid.` };
     if (error instanceof DraftServiceError) return { error: error.message };
-    throw error; // Preserve Next.js Auth redirects and programming errors.
+    throw error; // Preserve surface denials and programming errors.
   }
   redirect(`/admin/invitations/${saved}?saved=1`);
 }
