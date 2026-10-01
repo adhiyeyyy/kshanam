@@ -1,4 +1,4 @@
-# Wedding Invitations
+# Kshanam
 
 Phase 4 admin authentication boundary. Product and architecture contracts are in `docs/`.
 

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Wedding Invitations", template: "%s | Wedding Invitations" },
-  description: "Personal wedding invitations, created with care by our team.",
+  title: { default: "Kshanam", template: "%s | Kshanam" },
+  description: "Personal wedding invitations, created with care by the Kshanam team.",
   robots: { index: false, follow: false },
 };
 

@@ -1,10 +1,10 @@
-# Product specification
+# Kshanam product specification
 
 Status: Phase 1 specification. Implementation has not started. This document owns product scope; technical contracts live in the other five documents.
 
 ## Definition and journeys
 
-An operator-managed wedding invitation service: customers select an original design, staff create the invitation, and guests open a stable mobile-first URL.
+Kshanam is an operator-managed wedding invitation service: customers select an original design, staff create the invitation, and guests open a stable mobile-first URL.
 
 | Actor | Journey |
 |---|---|
