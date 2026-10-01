@@ -31,6 +31,16 @@ Required configuration and manual provisioning are documented in README. No remo
 
 Admin form → authorized server mutation → normalized draft rows → renderer projection → authenticated preview. Publish → immutable revision → live pointer → cache invalidation. Guest read → slug/status resolution → cached published projection → server-rendered invitation. Client islands handle countdown, gallery, music and RSVP only. Date/time use explicit event timezone; countdown targets an absolute instant.
 
+### Implemented Phase 6A draft authoring
+
+`/admin/invitations` lists 50 records per page; `/new` creates a customer/root/draft and `[id]` edits an active draft. Approved admins manage all invitations under the existing membership model. Every read/save in `lib/invitations/drafts.ts` independently calls `requireAdmin()`; service credentials stay in that server-only module. No browser table access or RLS policy was added.
+
+Three service-role-only, security-invoker RPCs perform list/read/transactional save and independently recheck active admin membership. Saves lock the root/version, compare the submitted edit counter and increment it; stale edits return a reload message. Slugs and template pins stay fixed after creation. Code-owned Ivory v1 metadata is registered on the first authorized save, without customer seeds or template release. Richer unsupported drafts are refused rather than discarded; published rows/pointers remain untouched.
+
+`authoring.ts` validates bounded fields, section registry rules, exact template identity, Google Maps URLs and timezone-aware event instants. `mapping.ts` is a pure allowlisted normalized-draft → validated public-render projection; customer contacts, notes and operational/admin fields never enter it. The editor uses controlled inputs, pending/unsaved/error states and save redirects. No renderer/database coupling or authenticated preview route is added yet.
+
+Native PostgreSQL migration/rollback tests and pure domain tests cover persistence, conflicts, access denial and projection privacy. RPC argument/result SDK types are generated from the migrated native database; full table types remain deferred because this service uses RPCs only. Real Supabase Auth/PostgREST browser CRUD remains an integration gate; no Auth bypass or demo accounts are provided.
+
 Catalog demos and real invitations use the same renderer, with fixtures kept outside template definitions. Public HTML includes meaningful content before JavaScript. Metadata and social images derive only from the same published revision. Public invitations default to noindex for privacy; social sharing remains supported. A public URL is not a secret link or access-control mechanism.
 
 ## Publishing and caching

@@ -62,3 +62,11 @@ Deletion of published history, ready media, ledger/audit rows and personal-data 
 `sh supabase/tests/run-local.sh` applies migrations in a disposable native PostgreSQL cluster and runs rollback-only fixtures for constraints, published immutability, draft isolation, media ownership and default-deny access. The runner supplies minimal Auth/role stand-ins; full Supabase Auth integration remains untested. No heavy services or remote project are required.
 
 Generated TypeScript types are deferred until local Supabase tooling is available. Existing `lib/supabase` factories are the boundary; generate `types/database.generated.ts` and parameterize them before application queries. No hand-written table mirrors or production template seeds.
+
+## Phase 6A draft operations
+
+`20261001170048_admin_draft_authoring.sql` adds three service-role-only RPCs, not tables/policies: `admin_invitation_list`, `admin_invitation_draft`, `admin_save_invitation_draft`. All use security-invoker rights, empty search paths and a locked active-admin check. Existing RLS/client grants and publication guards remain unchanged. The server supplies the verified actor; browsers cannot execute these functions.
+
+Save atomically creates customer/root/version/children, pins `ivory-botanical@1`, and establishes the draft pointer. On edit, it locks root/draft, checks `edit_counter`, updates normalized rows and increments the counter. It never updates published versions or live pointers. The first real save can register draft catalog/template-version metadata; it does not seed invitations, release templates or provision Auth. No editable draft means no edit/clone operation. Unsupported richer draft content is rejected.
+
+Phase 6A supports two people, one primary event/venue and six registered sections. Contact fields remain private; render projection is separately validated in application code. `supabase/tests/draft_authoring.sql` runs rollback-only creation/update/duplicate/conflict/authorization/published-isolation checks. `GENERATE_RPC_TYPES=1 sh supabase/tests/run-local.sh` regenerates `types/draft-database.generated.ts` by native PostgreSQL signature introspection. These are RPC-only SDK types, not hand-maintained table mirrors; full table-query types and real Supabase Auth/Data API integration remain deferred.
