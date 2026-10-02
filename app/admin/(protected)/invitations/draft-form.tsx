@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import type { DraftInput, SectionConfig } from "@/lib/invitations/authoring";
-import { saveInvitation } from "./actions";
+import { saveInvitation, publishInvitation } from "./actions";
 
 type Field = Exclude<keyof DraftInput, "sections" | "templateId" | "templateVersion">;
 const groups: { title: string; fields: { key: Field; label: string; type?: string; optional?: boolean; long?: boolean; max: number }[] }[] = [
@@ -14,23 +14,28 @@ const groups: { title: string; fields: { key: Field; label: string; type?: strin
   { title: "Invitation copy", fields: [{ key: "welcome", label: "Welcome message", long: true, max: 2000 }, { key: "closing", label: "Closing message", long: true, max: 2000 }] },
 ];
 
-export function DraftForm({ initial, id = null, editCounter = 0, templateName, rules }: {
-  initial: DraftInput; id?: string | null; editCounter?: number; templateName: string;
+export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId, publishedVersionId, templateName, rules }: {
+  initial: DraftInput; id?: string | null; editCounter?: number; draftVersionId?: string; publishedVersionId?: string | null; templateName: string;
   rules: { type: SectionConfig["type"]; mayDisable: boolean; position: string }[];
 }) {
   const [values, setValues] = useState(initial);
   const [dirty, setDirty] = useState(false);
-  const [state, action, pending] = useActionState(saveInvitation.bind(null, id), { error: "" });
+  const [operation, setOperation] = useState("save");
+  const [saveState, action, saving] = useActionState(saveInvitation.bind(null, id), { error: "" });
+  const [publishState, publishAction, publishing] = useActionState(publishInvitation.bind(null, id ?? "", draftVersionId ?? "", editCounter), { error: "" });
+  const pending = saving || publishing;
+  const state = operation === "publish" ? publishState : saveState;
   const sectionValue = (type: SectionConfig["type"], change: Partial<SectionConfig>) => {
     setDirty(true);
     setValues((old) => ({ ...old, sections: old.sections.map((s) => s.type === type ? { ...s, ...change } : s) }));
   };
   return <form action={action} aria-busy={pending} className="max-w-2xl">
     <input type="hidden" name="editCounter" value={editCounter} />
-    <p role="status">{pending ? "Saving draft…" : dirty ? "Unsaved changes" : "Draft information"}</p>
+    <p role="status">{publishing ? "Publishing invitation…" : saving ? "Saving draft…" : dirty ? "Unsaved changes" : "Draft information"}</p>
     {state.error && <p role="alert" className="border p-3">{state.error}
       {state.type === "conflict" && id && <> <a href={`/admin/invitations/${id}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">Reload latest</a></>}
     </p>}
+    {id && <p>Draft · {publishedVersionId ? <>Published version available. <a href={`/invite/${initial.slug}`} target="_blank" rel="noopener noreferrer" className="underline">View live invitation</a> <span className="break-all">/invite/{initial.slug}</span></> : "Not published"}</p>}
     <fieldset disabled={pending}>
       <p><label htmlFor="template">Template</label><br />
         <select id="template" name="template" className="min-h-11 w-full border p-2" defaultValue={`${initial.templateId}@${initial.templateVersion}`}>
@@ -64,7 +69,9 @@ export function DraftForm({ initial, id = null, editCounter = 0, templateName, r
           </div>;
         })}
       </fieldset>
-      <button type="submit" disabled={pending} className="min-h-11 border px-4 py-2 disabled:opacity-50">{pending ? "Saving…" : "Save draft"}</button>
+      <button type="submit" onClick={() => setOperation("save")} disabled={pending} className="min-h-11 border px-4 py-2 disabled:opacity-50">{saving ? "Saving…" : "Save draft"}</button>
+      {id && draftVersionId && <button type="submit" formAction={publishAction} formNoValidate onClick={() => setOperation("publish")} disabled={pending || dirty}
+        className="ml-3 min-h-11 border px-4 py-2 disabled:opacity-50">{publishing ? "Publishing…" : "Publish saved draft"}</button>}
       {id && <p>{dirty || pending ? "Save changes before previewing." : <Link href={`/admin/invitations/${id}/preview`} prefetch={false} className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2">Preview saved draft</Link>}</p>}
     </fieldset>
   </form>;

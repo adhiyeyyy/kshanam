@@ -63,10 +63,10 @@ begin
     or (select customer_id from public.invitations where id=root) <> legacy_customer then raise exception 'Historical customer changed'; end if;
   if public.admin_invitation_draft(actor,root) ? 'customer' then raise exception 'Historical contacts exposed'; end if;
 
-  -- Test-only published history plus a separate active draft. Production has no publishing API.
+  -- Test-only published history plus a separate active draft. Exercise the foundation guards independently of the publish RPC.
   select draft_version_id into old_version from public.invitations where id = root;
   select template_version_id into pinned from public.invitation_versions where id = old_version;
-  update public.template_versions set release_state = 'released', manifest_checksum = 'test-only' where id = pinned;
+  update public.template_versions set release_state = 'released', manifest_checksum = 'test-only' where id = pinned and release_state = 'draft';
   update public.invitation_versions set kind = 'published', published_at = now() where id = old_version;
   update public.invitations set draft_version_id = null, published_version_id = old_version, lifecycle_state = 'published' where id = root;
   insert into public.invitation_versions(invitation_id,sequence,template_version_id,created_by)

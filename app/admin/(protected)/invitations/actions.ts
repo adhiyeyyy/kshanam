@@ -4,7 +4,7 @@ import { redirect } from "next/navigation.js";
 import { z } from "zod";
 import { requireAdminSurface } from "../../../../lib/admin/access.ts";
 import { defaultSections } from "../../../../lib/invitations/authoring.ts";
-import { DraftServiceError, saveDraft } from "../../../../lib/invitations/drafts.ts";
+import { DraftServiceError, saveDraft, publishDraft } from "../../../../lib/invitations/drafts.ts";
 
 export type SaveState = { error: string; type?: "validation" | "conflict" | "server" };
 
@@ -28,4 +28,16 @@ export async function saveInvitation(id: string | null, _previous: SaveState, fo
     return { type: "server", error: "Unable to save this draft. Keep a copy of your changes and try again." };
   }
   redirect(`/admin/invitations/${saved}?saved=1`);
+}
+
+export async function publishInvitation(id: string, versionId: string, counter: number, _previous: SaveState, _form: FormData): Promise<SaveState> {
+  requireAdminSurface();
+  void _previous; void _form;
+  try { await publishDraft(id, versionId, counter); }
+  catch (error) {
+    if (error instanceof z.ZodError) return { type: "validation", error: "Saved draft is invalid. Review and save it before publishing." };
+    if (error instanceof DraftServiceError) return { type: error.code === "PT409" ? "conflict" : "server", error: error.message };
+    return { type: "validation", error: "Unable to publish this draft. Review its content and exact template version, then try again." };
+  }
+  redirect(`/admin/invitations/${id}?published=1`);
 }

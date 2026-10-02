@@ -92,9 +92,12 @@ test("save transport/action returns a prompt safe conflict without retries; norm
 test("draft form enables controls after conflict, renders accessible recovery, and preserves stale values", async () => {
   let pending = true;
   let state = { error: "", type: "conflict" };
+  let publishState = { error: "", type: "conflict" };
+  let operation = "save";
+  let actionReads = 0;
   mock.module("react", { namedExports: { ...React,
-    useState: (initial: unknown) => [initial, () => {}],
-    useActionState: () => [state, () => {}, pending],
+    useState: (initial: unknown) => [typeof initial === "string" ? operation : initial, () => {}],
+    useActionState: () => [actionReads++ % 2 === 0 ? state : publishState, () => {}, pending],
   } });
   // Node strips .ts but not TSX; use the already-installed compiler for this small render check.
   const source = await readFile(new URL("../../app/admin/(protected)/invitations/draft-form.tsx", import.meta.url), "utf8");
@@ -105,11 +108,13 @@ test("draft form enables controls after conflict, renders accessible recovery, a
   compiled = compiled.replace('from "./actions"', `from ${JSON.stringify(new URL("../../app/admin/(protected)/invitations/actions.ts", import.meta.url).href)}`);
   const { DraftForm } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
   const render = () => renderToStaticMarkup(React.createElement(DraftForm, {
-    initial: input, id, editCounter: 1, templateName: "Ivory Botanical", rules: [],
+    initial: input, id, draftVersionId: id, publishedVersionId: id, editCounter: 1, templateName: "Ivory Botanical", rules: [],
   }));
   const saving = render();
   assert.match(saving, /aria-busy="true"/);
   assert.match(saving, /<fieldset disabled=""/);
+  assert.match(saving, /Publishing…/);
+  assert.match(saving, /View live invitation/);
   pending = false;
   state = { type: "conflict", error: "This invitation was updated elsewhere. Reload the latest version before saving again." };
   const conflict = render();
@@ -121,4 +126,12 @@ test("draft form enables controls after conflict, renders accessible recovery, a
   assert.match(conflict, /Reload latest/);
   assert.match(conflict, /value="Test One"/);
   assert.match(conflict, />Save draft<\/button>/);
+  assert.match(conflict, />Publish saved draft<\/button>/);
+  publishState = { type: "conflict", error: "Previous publish conflict" };
+  state = { type: "validation", error: "Latest save validation" };
+  assert.match(render(), /Latest save validation/);
+  assert.doesNotMatch(render(), /Previous publish conflict/);
+  operation = "publish";
+  assert.match(render(), /Previous publish conflict/);
+  assert.doesNotMatch(render(), /Latest save validation/);
 });

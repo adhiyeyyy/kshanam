@@ -2,7 +2,7 @@ import { IvoryBotanical } from "./ivory-botanical/v1/renderer.ts";
 import { themeSchema } from "../lib/invitations/schema.ts";
 import type { TemplateDefinition } from "./contracts.ts";
 
-// Foundation-only definition, not a released production template or database seed.
+// Code-owned Ivory v1 pin; released by the Phase 6D migration. Retain this renderer for published history.
 const ivoryV1: TemplateDefinition = Object.freeze({
   id: "ivory-botanical", version: 1, name: "Ivory Botanical",
   supportedSections: Object.freeze(["hero", "welcome", "countdown", "events", "locations", "closing"] as const),

@@ -1141,6 +1141,16 @@ export type Database = {
         Args: { actor: string; page?: number }
         Returns: Json
       }
+      admin_publish_invitation: {
+        Args: {
+          actor: string
+          expected_counter: number
+          expected_version: string
+          invitation: string
+          validated_source: Json
+        }
+        Returns: Json
+      }
       admin_save_invitation_draft: {
         Args: {
           actor: string
@@ -1150,6 +1160,20 @@ export type Database = {
         }
         Returns: string
       }
+      admin_save_invitation_draft_http: {
+        Args: {
+          actor: string
+          expected_counter: number
+          invitation: string
+          payload: Json
+        }
+        Returns: string
+      }
+      invitation_public_pointer: {
+        Args: { invitation_slug: string }
+        Returns: string
+      }
+      invitation_published_source: { Args: { revision: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never
@@ -1282,4 +1306,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-

@@ -34,6 +34,7 @@ for migration in "$repository"/supabase/migrations/*.sql; do
 done
 psql -X -q -v ON_ERROR_STOP=1 -f "$repository/supabase/tests/database_foundation.sql"
 psql -X -q -v ON_ERROR_STOP=1 -f "$repository/supabase/tests/draft_authoring.sql"
+psql -X -q -v ON_ERROR_STOP=1 -f "$repository/supabase/tests/publishing.sql"
 if [ "${GENERATE_RPC_TYPES:-0}" = 1 ]; then
   python3 "$repository/supabase/tests/generate-rpc-types.py"
 fi
