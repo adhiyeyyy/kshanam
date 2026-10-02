@@ -1,11 +1,15 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect } from "next/navigation.js";
 import { z } from "zod";
-import { defaultSections } from "@/lib/invitations/authoring";
-import { DraftServiceError, saveDraft } from "@/lib/invitations/drafts";
+import { requireAdminSurface } from "../../../../lib/admin/access.ts";
+import { defaultSections } from "../../../../lib/invitations/authoring.ts";
+import { DraftServiceError, saveDraft } from "../../../../lib/invitations/drafts.ts";
 
-export async function saveInvitation(id: string | null, _previous: { error: string }, form: FormData) {
+export type SaveState = { error: string; type?: "validation" | "conflict" | "server" };
+
+export async function saveInvitation(id: string | null, _previous: SaveState, form: FormData): Promise<SaveState> {
+  requireAdminSurface(); // Keep surface denials outside the handled save result.
   const text = (name: string) => form.get(name);
   const [templateId, version] = String(text("template") ?? "").split("@");
   const input = {
@@ -19,9 +23,9 @@ export async function saveInvitation(id: string | null, _previous: { error: stri
   let saved: string;
   try { saved = await saveDraft(input, id, Number(text("editCounter"))); }
   catch (error) {
-    if (error instanceof z.ZodError) return { error: `Check these fields: ${[...new Set(error.issues.map((issue) => issue.path[0] ?? "draft"))].join(", ")}. Required sections and positions must be valid.` };
-    if (error instanceof DraftServiceError) return { error: error.message };
-    throw error; // Preserve surface denials and programming errors.
+    if (error instanceof z.ZodError) return { type: "validation", error: `Check these fields: ${[...new Set(error.issues.map((issue) => issue.path[0] ?? "draft"))].join(", ")}. Required sections and positions must be valid.` };
+    if (error instanceof DraftServiceError) return { type: error.code === "40001" || error.code === "PT409" ? "conflict" : "server", error: error.message };
+    return { type: "server", error: "Unable to save this draft. Keep a copy of your changes and try again." };
   }
   redirect(`/admin/invitations/${saved}?saved=1`);
 }

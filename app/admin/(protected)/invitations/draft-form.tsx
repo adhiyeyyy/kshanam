@@ -28,7 +28,9 @@ export function DraftForm({ initial, id = null, editCounter = 0, templateName, r
   return <form action={action} aria-busy={pending} className="max-w-2xl">
     <input type="hidden" name="editCounter" value={editCounter} />
     <p role="status">{pending ? "Saving draft…" : dirty ? "Unsaved changes" : "Draft information"}</p>
-    {state.error && <p role="alert" className="border p-3">{state.error}</p>}
+    {state.error && <p role="alert" className="border p-3">{state.error}
+      {state.type === "conflict" && id && <> <a href={`/admin/invitations/${id}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">Reload latest</a></>}
+    </p>}
     <fieldset disabled={pending}>
       <p><label htmlFor="template">Template</label><br />
         <select id="template" name="template" className="min-h-11 w-full border p-2" defaultValue={`${initial.templateId}@${initial.templateVersion}`}>

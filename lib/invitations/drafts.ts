@@ -8,7 +8,10 @@ import type { DraftDatabase } from "../../types/draft-database.generated.ts";
 import { validateDraft } from "./authoring.ts";
 import { draftToForm, draftToRenderModel, storedDraftSchema } from "./mapping.ts";
 
-export class DraftServiceError extends Error {}
+export class DraftServiceError extends Error {
+  readonly code?: string;
+  constructor(message: string, code?: string) { super(message); this.code = code; }
+}
 function adminActor() {
   requireAdminSurface();
   const actor = z.uuid().safeParse(process.env.KSHANAM_ADMIN_ACTOR_ID);
@@ -26,12 +29,13 @@ function checkError(error: { code: string } | null) {
   if (!error) return;
   const messages: Record<string, string> = {
     "23505": "This slug is already in use. Choose another slug.",
-    "40001": "This draft changed in another session. Reload before saving; keep a copy of your unsaved changes.",
+    "40001": "This invitation was updated elsewhere. Reload the latest version before saving again. Keep a copy of your unsaved changes.",
+    "PT409": "This invitation was updated elsewhere. Reload the latest version before saving again. Keep a copy of your unsaved changes.",
     "P0002": "An editable draft is not available.",
     "22023": "This draft contains unsupported content or invalid settings.",
     "42501": "Admin access is required.",
   };
-  throw new DraftServiceError(messages[error.code] ?? "Unable to access drafts. Check the database configuration and try again.");
+  throw new DraftServiceError(messages[error.code] ?? "Unable to access drafts. Check the database configuration and try again.", error.code);
 }
 
 const listSchema = z.array(z.object({ id: z.uuid(), slug: z.string(), title: z.string(),
@@ -67,7 +71,7 @@ export async function saveDraft(input: unknown, id: string | null, counter: unkn
   const invitation = z.uuid().nullable().parse(id);
   const expected = invitation ? z.int().nonnegative().parse(counter) : null;
   const payload = validateDraft(input);
-  const { data, error } = await client().rpc("admin_save_invitation_draft", {
+  const { data, error } = await client().rpc("admin_save_invitation_draft_http", {
     actor, invitation, expected_counter: expected, payload,
   });
   checkError(error);

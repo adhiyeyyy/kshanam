@@ -49,6 +49,8 @@ begin
   -- Two editors loaded counter 1: the first save above wins, the stale save cannot overwrite it.
   perform pg_temp.expect_error(format('select public.admin_save_invitation_draft(%L,%L,1,%L)',actor,root,payload || '{"person1":"Stale overwrite"}'), '40001');
   if public.admin_invitation_draft(actor,root) <> value then raise exception 'Stale save overwrote the draft'; end if;
+  perform pg_temp.expect_error(format('select public.admin_save_invitation_draft_http(%L,%L,1,%L)',actor,root,payload || '{"person1":"Stale HTTP overwrite"}'), 'PT409');
+  if public.admin_invitation_draft(actor,root) <> value then raise exception 'Stale HTTP save overwrote the draft'; end if;
   if jsonb_array_length(public.admin_invitation_list(actor,0)) < 1 then raise exception 'List failed'; end if;
   perform pg_temp.expect_error(format('select public.admin_invitation_draft(%L,%L)', '00000000-0000-0000-0000-000000000602',root), '42501');
 
@@ -56,7 +58,7 @@ begin
   insert into public.customers(name,phone,email) values ('Historical customer','1234567890','legacy@example.invalid') returning id into legacy_customer;
   update public.invitations set customer_id=legacy_customer where id=root;
   select to_jsonb(c) into legacy_value from public.customers c where id=legacy_customer;
-  perform public.admin_save_invitation_draft(actor,root,2,payload || '{"person1":"Edited One"}');
+  perform public.admin_save_invitation_draft_http(actor,root,2,payload || '{"person1":"Edited One"}');
   if (select to_jsonb(c) from public.customers c where id=legacy_customer) <> legacy_value
     or (select customer_id from public.invitations where id=root) <> legacy_customer then raise exception 'Historical customer changed'; end if;
   if public.admin_invitation_draft(actor,root) ? 'customer' then raise exception 'Historical contacts exposed'; end if;
@@ -81,9 +83,11 @@ reset role;
 set local role anon;
 select pg_temp.expect_error('select public.admin_invitation_list(''00000000-0000-0000-0000-000000000601'',0)', '42501');
 select pg_temp.expect_error('select public.admin_save_invitation_draft(null,null,null,''{}'')', '42501');
+select pg_temp.expect_error('select public.admin_save_invitation_draft_http(null,null,null,''{}'')', '42501');
 reset role;
 set local role authenticated;
 select pg_temp.expect_error('select public.admin_invitation_list(''00000000-0000-0000-0000-000000000601'',0)', '42501');
 select pg_temp.expect_error('select public.admin_save_invitation_draft(null,null,null,''{}'')', '42501');
+select pg_temp.expect_error('select public.admin_save_invitation_draft_http(null,null,null,''{}'')', '42501');
 reset role;
 rollback;

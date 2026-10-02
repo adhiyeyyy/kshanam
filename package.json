@@ -19,6 +19,7 @@
     "test:surface": "node --experimental-strip-types --experimental-test-module-mocks --test lib/admin/surface.test.ts",
     "test:templates": "node --experimental-strip-types --test lib/invitations/renderer.test.ts",
     "test:drafts": "node --experimental-strip-types --test lib/invitations/authoring.test.ts",
+    "test:save": "node --experimental-strip-types --experimental-test-module-mocks --test lib/invitations/save.test.ts",
     "test:preview": "node --experimental-strip-types --experimental-test-module-mocks --test lib/invitations/preview.test.ts"
   },
   "dependencies": {

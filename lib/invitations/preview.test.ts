@@ -18,7 +18,7 @@ mock.module("@supabase/supabase-js", { namedExports: {
     if (name === "admin_invitation_draft") assert.deepEqual(args, { actor, invitation: id });
     else if (name === "admin_invitation_list") assert.deepEqual(args, { actor, page: 0 });
     else {
-      assert.equal(name, "admin_save_invitation_draft");
+      assert.equal(name, "admin_save_invitation_draft_http");
       assert.deepEqual(args, { actor, invitation: id, expected_counter: 2, payload: validateDraft(draftToForm(stored).input) });
     }
     return result;
@@ -62,7 +62,7 @@ test("draft operations require admin surface; preview renders only saved public 
   result = { data: id, error: null };
   assert.equal(await saveDraft(draftToForm(stored).input, id, 2), id);
   result = { data: null, error: { code: "40001" } };
-  await assert.rejects(saveDraft(draftToForm(stored).input, id, 2), /changed in another session/);
+  await assert.rejects(saveDraft(draftToForm(stored).input, id, 2), /updated elsewhere/);
   reads = 0;
   assert.equal(await getDraftPreview("invalid-id"), null);
   assert.equal(reads, 0);

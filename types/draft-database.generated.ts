@@ -5,4 +5,5 @@ export type DraftDatabase = { public: { Tables: Record<string, never>; Views: Re
   admin_invitation_draft: { Args: { actor: string | null; invitation: string | null }; Returns: Json };
   admin_invitation_list: { Args: { actor: string | null; page: number | null }; Returns: Json };
   admin_save_invitation_draft: { Args: { actor: string | null; invitation: string | null; expected_counter: number | null; payload: Json | null }; Returns: string };
+  admin_save_invitation_draft_http: { Args: { actor: string | null; invitation: string | null; expected_counter: number | null; payload: Json | null }; Returns: string };
 } } };
