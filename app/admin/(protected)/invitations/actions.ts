@@ -18,7 +18,7 @@ export async function saveInvitation(id: string | null, _previous: SaveState, fo
     person1: text("person1"), person2: text("person2"), family1: text("family1"), family2: text("family2"),
     eventTitle: text("eventTitle"), date: text("date"), time: text("time"), venueName: text("venueName"),
     address: text("address"), mapUrl: text("mapUrl"), welcome: text("welcome"), closing: text("closing"),
-    sections: defaultSections.map(({ type }) => ({ type, enabled: text(`${type}-enabled`) === "on", order: Number(text(`${type}-order`)) })),
+    sections: [...defaultSections, ...(Number(version) === 2 ? [{ type: "gallery", enabled: true, order: 50 }] : [])].map(({ type }) => ({ type, enabled: text(`${type}-enabled`) === "on", order: Number(text(`${type}-order`)) })),
   };
   let saved: string;
   try { saved = await saveDraft(input, id, Number(text("editCounter"))); }

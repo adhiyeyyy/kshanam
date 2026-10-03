@@ -22,11 +22,12 @@ export const sectionSchemas = {
   countdown: baseSection.extend({ type: z.literal("countdown"), content: z.strictObject({ heading: text, eventId: key }) }),
   events: baseSection.extend({ type: z.literal("events"), content: z.strictObject({ heading: text, eventIds: ids }) }),
   locations: baseSection.extend({ type: z.literal("locations"), content: z.strictObject({ heading: text, venueIds: ids }) }),
+  gallery: baseSection.extend({ type: z.literal("gallery"), content: z.strictObject({ heading: text, imageIds: z.array(key).max(20) }) }),
   closing: baseSection.extend({ type: z.literal("closing"), content: z.strictObject({ heading: text, message: text }) }),
 } as const;
 export const sectionSchema = z.discriminatedUnion("type", [
   sectionSchemas.hero, sectionSchemas.welcome, sectionSchemas.countdown,
-  sectionSchemas.events, sectionSchemas.locations, sectionSchemas.closing,
+  sectionSchemas.events, sectionSchemas.locations, sectionSchemas.closing, sectionSchemas.gallery,
 ]);
 export type Section = z.infer<typeof sectionSchema>;
 export type SectionType = Section["type"];
@@ -62,9 +63,10 @@ export const invitationSchema = z.strictObject({
     }, "Map links must use HTTPS without credentials").optional(),
   })).max(100),
   media: z.array(z.strictObject({
-    id: key, kind: z.literal("image"), url: publicUrl, width: z.int().positive(), height: z.int().positive(),
-    decorative: z.boolean(), alt: z.string().max(2000),
+    id: key, kind: z.literal("image"), url: z.union([publicUrl, z.string().regex(/^\/media\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/)]), width: z.int().positive(), height: z.int().positive(),
+    decorative: z.boolean(), alt: z.string().max(2000), caption: z.string().max(300).optional(),
   }).refine((image) => image.decorative ? image.alt === "" : image.alt.trim().length > 0)).max(100),
+  audio: z.strictObject({ url: z.string().regex(/^\/media\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/), title: z.string().max(300), enabled: z.boolean() }).optional(),
   sections: z.array(sectionSchema).min(1).max(30),
   sharing: z.strictObject({ title: text, description: text, imageId: key.optional() }),
 }).superRefine((data, ctx) => {
@@ -75,6 +77,7 @@ export const invitationSchema = z.strictObject({
   if (new Set(data.sections.map((s) => s.order)).size !== data.sections.length) fail("Duplicate section order");
   const people = new Set(data.people.map((p) => p.id));
   const events = new Set(data.events.map((e) => e.id));
+  const media = new Set(data.media.map((m) => m.id));
   const venues = new Set(data.venues.map((v) => v.id));
   if (!events.has(data.metadata.primaryEventId)) fail("Missing primary event");
   for (const event of data.events) if (event.venueId && !venues.has(event.venueId)) fail("Missing venue");
@@ -84,6 +87,7 @@ export const invitationSchema = z.strictObject({
     if ("eventId" in content && !events.has(content.eventId)) fail("Missing section event");
     for (const [references, allowed] of [
       ["personIds" in content ? content.personIds : [], people],
+      ["imageIds" in content ? content.imageIds : [], media],
       ["eventIds" in content ? content.eventIds : [], events],
       ["venueIds" in content ? content.venueIds : [], venues],
     ] as const) {

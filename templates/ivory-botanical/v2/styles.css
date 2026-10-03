@@ -1,0 +1,10 @@
+
+/* Media composition applies only to the explicit v2 renderer's new classes. */
+.ivory-cover { margin: 0 auto 2rem; width: min(100%, 42rem); }
+.ivory-cover img, .ivory-photo img { display: block; width: 100%; height: auto; }
+.ivory-gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: 64rem; margin: 2rem auto 0; align-items: start; }
+.ivory-photo { margin: 0; }
+.ivory-photo figcaption, .ivory-cover figcaption { margin-top: .5rem; color: var(--ivory-muted); overflow-wrap: anywhere; }
+.ivory-audio { padding: 1rem; text-align: center; border-top: 1px solid var(--ivory-sage); }
+.ivory-audio audio { display: block; max-width: 100%; margin: .75rem auto; }
+@media (max-width: 480px) { .ivory-gallery-grid { grid-template-columns: minmax(0, 1fr); } }

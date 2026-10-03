@@ -7,5 +7,6 @@ export const SectionRegistry = Object.freeze({
   countdown: { schema: sectionSchemas.countdown, defaultOrder: 20, mayDisable: true, position: "free" },
   events: { schema: sectionSchemas.events, defaultOrder: 30, mayDisable: false, position: "free" },
   locations: { schema: sectionSchemas.locations, defaultOrder: 40, mayDisable: true, position: "free" },
+  gallery: { schema: sectionSchemas.gallery, defaultOrder: 50, mayDisable: true, position: "free" },
   closing: { schema: sectionSchemas.closing, defaultOrder: 50, mayDisable: true, position: "last" },
 } satisfies Record<SectionType, { schema: unknown; defaultOrder: number; mayDisable: boolean; position: string }>);

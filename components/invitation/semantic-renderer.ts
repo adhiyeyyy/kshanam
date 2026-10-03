@@ -16,6 +16,7 @@ function eventDetails(data: InvitationData, id: string): ReactNode {
 
 function sectionBody(data: InvitationData, section: Section): ReactNode {
   switch (section.type) {
+    case "gallery": return null;
     case "hero": return h("div", null,
       h("p", null, section.content.personIds.map((id) => data.people.find((person) => person.id === id)!.name).join(" & ")),
       eventDetails(data, section.content.eventId));

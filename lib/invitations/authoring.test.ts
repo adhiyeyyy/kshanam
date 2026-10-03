@@ -19,7 +19,7 @@ test("draft validation pins the exact template and rejects unsafe or malformed f
   assert.equal(validateDraft({ ...input, mapUrl: "" }).mapUrl, "");
   assert.throws(() => validateDraft({ ...input, mapUrl: "not a URL" }), z.ZodError);
   for (const slug of ["admin", "api", "UPPER", "two spaces", "../other", "ab", "a".repeat(81)]) assert.throws(() => validateDraft({ ...input, slug }));
-  for (const change of [{ templateVersion: 2 }, { customerName: "Private customer" }, { phone: "123" }, { email: "bad" }, { date: "2030-02-30" }, { time: "25:00" },
+  for (const change of [{ templateVersion: 3 }, { customerName: "Private customer" }, { phone: "123" }, { email: "bad" }, { date: "2030-02-30" }, { time: "25:00" },
     { timezone: "Unknown/Zone" }, { mapUrl: "javascript:alert(1)" }, { mapUrl: "https://example.com/maps" }]) {
     assert.throws(() => validateDraft({ ...input, ...change }));
   }
@@ -52,7 +52,7 @@ test("normalized draft mapping allowlists public content and round-trips form da
   const withoutCustomer = { ...stored, customer: undefined };
   assert.deepEqual(draftToForm(withoutCustomer).input, input);
   assert.deepEqual(draftToRenderModel(withoutCustomer), publicData);
-  assert.throws(() => draftToRenderModel({ ...stored, templateVersion: 2 }));
+  assert.throws(() => draftToRenderModel({ ...stored, templateVersion: 3 }));
 });
 
 test("absolute event time respects daylight saving and rejects ambiguous/missing wall times", () => {

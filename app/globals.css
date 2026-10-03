@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../templates/ivory-botanical/v1/styles.css";
+@import "../templates/ivory-botanical/v2/styles.css";
 
 /* Retain familiar browser defaults until the design phase. */
 @layer base {

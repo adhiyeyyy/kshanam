@@ -4,9 +4,12 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type DraftDatabase = { public: { Tables: Record<string, never>; Views: Record<string, never>; Enums: Record<string, never>; CompositeTypes: Record<string, never>; Functions: {
   admin_invitation_draft: { Args: { actor: string | null; invitation: string | null }; Returns: Json };
   admin_invitation_list: { Args: { actor: string | null; page: number | null }; Returns: Json };
+  admin_invitation_media_sources: { Args: { actor: string | null; invitation: string | null; revision: string | null }; Returns: Json };
   admin_publish_invitation: { Args: { actor: string | null; invitation: string | null; expected_version: string | null; expected_counter: number | null; validated_source: Json | null }; Returns: Json };
   admin_save_invitation_draft: { Args: { actor: string | null; invitation: string | null; expected_counter: number | null; payload: Json | null }; Returns: string };
   admin_save_invitation_draft_http: { Args: { actor: string | null; invitation: string | null; expected_counter: number | null; payload: Json | null }; Returns: string };
+  admin_save_invitation_media: { Args: { actor: string | null; invitation: string | null; expected_version: string | null; expected_counter: number | null; placements: Json | null; new_asset: Json | null }; Returns: undefined };
+  invitation_media_delivery: { Args: { revision: string | null; asset: string | null; actor: string | null }; Returns: Json };
   invitation_public_pointer: { Args: { invitation_slug: string | null }; Returns: string };
   invitation_published_source: { Args: { revision: string | null }; Returns: Json };
 } } };

@@ -84,7 +84,7 @@ test("draft operations require admin surface; preview renders only saved public 
   assert.equal((await getDraftPreview(id))!.data.sharing.description, "New saved copy");
   result = { data: null, error: null };
   assert.equal(await getDraftPreview(id), null); // Missing invitation or no active draft.
-  for (const change of [{ templateVersion: 2 }, { templateId: "unknown" }, { people: [] }]) {
+  for (const change of [{ templateVersion: 3 }, { templateId: "unknown" }, { people: [] }]) {
     result = { data: { ...stored, ...change }, error: null };
     await assert.rejects(getDraftPreview(id));
   }

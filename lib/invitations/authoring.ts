@@ -15,11 +15,11 @@ const required = (max: number) => z.string().trim().min(1).max(max);
 const reserved = new Set(["admin", "api", "templates", "invite", "dev", "login", "new", "auth", "assets", "public", "_next"]);
 export const slugSchema = z.string().min(3).max(80).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
   .refine((slug) => !reserved.has(slug), "This slug is reserved");
-const sectionConfig = z.strictObject({ type: z.enum(["hero", "welcome", "countdown", "events", "locations", "closing"]),
+const sectionConfig = z.strictObject({ type: z.enum(["hero", "welcome", "countdown", "events", "locations", "closing", "gallery"]),
   enabled: z.boolean(), order: z.int().min(0).max(1000) });
 export const draftInputSchema = z.strictObject({
   slug: slugSchema,
-  templateId: z.literal("ivory-botanical"), templateVersion: z.literal(1),
+  templateId: z.literal("ivory-botanical"), templateVersion: z.union([z.literal(1), z.literal(2)]),
   locale: invitationSchema.shape.metadata.shape.locale, timezone: invitationSchema.shape.events.element.shape.timezone,
   person1: required(140), person2: required(140), family1: z.string().trim().max(2000), family2: z.string().trim().max(2000),
   eventTitle: required(300), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -30,11 +30,12 @@ export const draftInputSchema = z.strictObject({
     return ["www.google.com", "google.com", "maps.google.com", "maps.app.goo.gl", "goo.gl"].includes(url.hostname)
       && (url.hostname === "maps.app.goo.gl" || url.hostname === "maps.google.com" || url.pathname === "/maps" || url.pathname.startsWith("/maps/"));
   }, "Use an HTTPS Google Maps URL"), z.literal("")]),
-  welcome: required(2000), closing: required(2000), sections: z.array(sectionConfig).length(6),
+  welcome: required(2000), closing: required(2000), sections: z.array(sectionConfig).min(6).max(7),
 }).superRefine((input, ctx) => {
   try { eventInstant(input.date, input.time, input.timezone); }
   catch { ctx.addIssue({ code: "custom", path: ["date"], message: "Use a valid date/time in the selected timezone; ambiguous daylight-saving times are not supported." }); }
-  if (new Set(input.sections.map((s) => s.type)).size !== 6 || new Set(input.sections.map((s) => s.order)).size !== 6
+  const count = input.templateVersion === 2 ? 7 : 6;
+  if (input.sections.length !== count || (input.templateVersion === 1 && input.sections.some((s) => s.type === "gallery")) || new Set(input.sections.map((s) => s.type)).size !== count || new Set(input.sections.map((s) => s.order)).size !== count
     || input.sections.some((s) => (!SectionRegistry[s.type].mayDisable && !s.enabled)
       || (SectionRegistry[s.type].position === "first" && s.order !== 0)
       || (SectionRegistry[s.type].position === "last" && s.order !== 1000)
@@ -62,9 +63,10 @@ export function eventInstant(date: string, time: string, timezone: string): stri
   return new Date(instant).toISOString();
 }
 
-const headings: Record<SectionType, string> = { hero: "", welcome: "Welcome", countdown: "Until we say I do", events: "Celebration", locations: "Location", closing: "With love" };
+const headings: Record<SectionType, string> = { hero: "", gallery: "Our moments", welcome: "Welcome", countdown: "Until we say I do", events: "Celebration", locations: "Location", closing: "With love" };
 export function sectionContent(type: SectionType, people: string[], event: string, venues: string[], welcome: string, closing: string) {
   switch (type) {
+    case "gallery": return { heading: headings[type], imageIds: [] };
     case "hero": return { personIds: people, eventId: event };
     case "welcome": return { heading: headings[type], message: welcome };
     case "countdown": return { heading: headings[type], eventId: event };

@@ -106,6 +106,7 @@ test("draft form enables controls after conflict, renders accessible recovery, a
     compiled = compiled.replace(`from "${name}"`, `from ${JSON.stringify(import.meta.resolve(target))}`);
   }
   compiled = compiled.replace('from "./actions"', `from ${JSON.stringify(new URL("../../app/admin/(protected)/invitations/actions.ts", import.meta.url).href)}`);
+  compiled = compiled.replace('import { MediaEditor } from "./media-editor";', 'const MediaEditor = () => null;');
   const { DraftForm } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
   const render = () => renderToStaticMarkup(React.createElement(DraftForm, {
     initial: input, id, draftVersionId: id, publishedVersionId: id, editCounter: 1, templateName: "Ivory Botanical", rules: [],

@@ -1,5 +1,7 @@
 "use client";
 
+import type { SourceMedia } from "@/lib/invitations/media-input";
+import { MediaEditor } from "./media-editor";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import type { DraftInput, SectionConfig } from "@/lib/invitations/authoring";
@@ -14,8 +16,8 @@ const groups: { title: string; fields: { key: Field; label: string; type?: strin
   { title: "Invitation copy", fields: [{ key: "welcome", label: "Welcome message", long: true, max: 2000 }, { key: "closing", label: "Closing message", long: true, max: 2000 }] },
 ];
 
-export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId, publishedVersionId, templateName, rules }: {
-  initial: DraftInput; id?: string | null; editCounter?: number; draftVersionId?: string; publishedVersionId?: string | null; templateName: string;
+export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId, publishedVersionId, templateName, rules, media = [] }: {
+  media?: SourceMedia[]; initial: DraftInput; id?: string | null; editCounter?: number; draftVersionId?: string; publishedVersionId?: string | null; templateName: string;
   rules: { type: SectionConfig["type"]; mayDisable: boolean; position: string }[];
 }) {
   const [values, setValues] = useState(initial);
@@ -23,20 +25,24 @@ export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId,
   const [operation, setOperation] = useState("save");
   const [saveState, action, saving] = useActionState(saveInvitation.bind(null, id), { error: "" });
   const [publishState, publishAction, publishing] = useActionState(publishInvitation.bind(null, id ?? "", draftVersionId ?? "", editCounter), { error: "" });
-  const pending = saving || publishing;
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [mediaDirty, setMediaDirty] = useState(false);
+  const pending = saving || publishing || mediaBusy;
   const state = operation === "publish" ? publishState : saveState;
   const sectionValue = (type: SectionConfig["type"], change: Partial<SectionConfig>) => {
     setDirty(true);
     setValues((old) => ({ ...old, sections: old.sections.map((s) => s.type === type ? { ...s, ...change } : s) }));
   };
-  return <form action={action} aria-busy={pending} className="max-w-2xl">
+  return <>
+    {id && draftVersionId && <MediaEditor id={id} revision={draftVersionId} counter={editCounter} initial={media} disabled={saving || publishing || dirty} onBusy={setMediaBusy} onDirty={setMediaDirty} />}
+  <form action={action} aria-busy={pending} className="max-w-2xl">
     <input type="hidden" name="editCounter" value={editCounter} />
     <p role="status">{publishing ? "Publishing invitation…" : saving ? "Saving draft…" : dirty ? "Unsaved changes" : "Draft information"}</p>
     {state.error && <p role="alert" className="border p-3">{state.error}
       {state.type === "conflict" && id && <> <a href={`/admin/invitations/${id}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">Reload latest</a></>}
     </p>}
     {id && <p>Draft · {publishedVersionId ? <>Published version available. <a href={`/invite/${initial.slug}`} target="_blank" rel="noopener noreferrer" className="underline">View live invitation</a> <span className="break-all">/invite/{initial.slug}</span></> : "Not published"}</p>}
-    <fieldset disabled={pending}>
+    <fieldset disabled={pending || mediaDirty}>
       <p><label htmlFor="template">Template</label><br />
         <select id="template" name="template" className="min-h-11 w-full border p-2" defaultValue={`${initial.templateId}@${initial.templateVersion}`}>
           <option value={`${initial.templateId}@${initial.templateVersion}`}>{templateName} · version {initial.templateVersion}</option>
@@ -70,9 +76,9 @@ export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId,
         })}
       </fieldset>
       <button type="submit" onClick={() => setOperation("save")} disabled={pending} className="min-h-11 border px-4 py-2 disabled:opacity-50">{saving ? "Saving…" : "Save draft"}</button>
-      {id && draftVersionId && <button type="submit" formAction={publishAction} formNoValidate onClick={() => setOperation("publish")} disabled={pending || dirty}
+      {id && draftVersionId && <button type="submit" formAction={publishAction} formNoValidate onClick={() => setOperation("publish")} disabled={pending || dirty || mediaDirty}
         className="ml-3 min-h-11 border px-4 py-2 disabled:opacity-50">{publishing ? "Publishing…" : "Publish saved draft"}</button>}
-      {id && <p>{dirty || pending ? "Save changes before previewing." : <Link href={`/admin/invitations/${id}/preview`} prefetch={false} className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2">Preview saved draft</Link>}</p>}
+      {id && <p>{dirty || pending || mediaDirty ? "Save changes before previewing." : <Link href={`/admin/invitations/${id}/preview`} prefetch={false} className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2">Preview saved draft</Link>}</p>}
     </fieldset>
-  </form>;
+  </form></>;
 }

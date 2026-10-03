@@ -21,6 +21,6 @@ export default async function EditInvitationPage({ params, searchParams }: {
   return <main><h1>Edit invitation</h1><p><Link href="/admin/invitations">Back to invitations</Link></p>
     {query.saved === "1" && <p role="status">Draft saved. Published content is unchanged.</p>}
     {query.published === "1" && <p role="status">Invitation published successfully. Live URL: <a className="break-all underline" href={`/invite/${draft.input.slug}`} target="_blank" rel="noopener noreferrer">/invite/{draft.input.slug}</a></p>}
-    <DraftForm key={`${draft.id}-${draft.editCounter}`} initial={draft.input} id={draft.id} editCounter={draft.editCounter} draftVersionId={draft.draftVersionId} publishedVersionId={draft.publishedVersionId} templateName={authoringTemplate.name} rules={sectionRules} />
+    <DraftForm key={`${draft.id}-${draft.editCounter}`} initial={draft.input} id={draft.id} editCounter={draft.editCounter} draftVersionId={draft.draftVersionId} publishedVersionId={draft.publishedVersionId} templateName={authoringTemplate.name} media={draft.media} rules={[...sectionRules, ...(draft.input.templateVersion === 2 ? [{ type: "gallery" as const, mayDisable: true, position: "free" }] : [])]} />
   </main>;
 }

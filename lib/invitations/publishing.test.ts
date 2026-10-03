@@ -66,7 +66,7 @@ test("publish validates saved draft and trusted actor, reports conflicts, and de
   assert.equal(result.versionId, versionId);
   assert.deepEqual(calls.at(-1), { name: "admin_publish_invitation", args: { actor, invitation: id,
     expected_version: versionId, expected_counter: 1, validated_source: renderSourceSchema.parse(stored) } });
-  for (const invalid of [{ templateVersion: 2 }, { templateId: "unknown" }, { people: [] }, { version: { ...stored.version, welcome: "" } },
+  for (const invalid of [{ templateVersion: 3 }, { templateId: "unknown" }, { people: [] }, { version: { ...stored.version, welcome: "" } },
     { venues: [{ ...stored.venues[0], mapUrl: "javascript:alert(1)" }] }]) {
     draft = { ...stored, ...invalid };
     const count = calls.filter((c) => c.name === "admin_publish_invitation").length;
@@ -121,7 +121,7 @@ test("public loader and route use only published pointer, cache by version and p
   const before = calls.length;
   assert.equal(await getPublishedInvitation("bad/slug"), null);
   assert.equal(calls.length, before);
-  for (const change of [{ templateVersion: 2 }, { templateId: "unknown" }, { people: [] }]) {
+  for (const change of [{ templateVersion: 3 }, { templateId: "unknown" }, { people: [] }]) {
     pointer = "00000000-0000-4000-8000-000000000705"; entries.clear(); source = { ...stored, ...change };
     await assert.rejects(Page({ params }), is404);
   }

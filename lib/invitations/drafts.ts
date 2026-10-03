@@ -1,4 +1,5 @@
 import "server-only";
+import { promoteMedia } from "./media.ts";
 import { z } from "zod";
 import { requireAdminSurface } from "../admin/access.ts";
 import { createServiceClient } from "../supabase/service.ts";
@@ -9,13 +10,13 @@ export class DraftServiceError extends Error {
   readonly code?: string;
   constructor(message: string, code?: string) { super(message); this.code = code; }
 }
-function adminActor() {
+export function adminActor() {
   requireAdminSurface();
   const actor = z.uuid().safeParse(process.env.KSHANAM_ADMIN_ACTOR_ID);
   if (!actor.success) throw new DraftServiceError("Configure KSHANAM_ADMIN_ACTOR_ID with an active admin profile UUID before using drafts.");
   return actor.data;
 }
-function checkError(error: { code: string } | null, operation = "saving") {
+export function checkError(error: { code: string } | null, operation = "saving") {
   if (!error) return;
   const messages: Record<string, string> = {
     "23505": "This slug is already in use. Choose another slug.",
@@ -83,6 +84,8 @@ export async function publishDraft(id: string, versionId: string, counter: numbe
   if (draft.draftVersionId === expectedVersion && draft.editCounter === expectedCounter) {
     validateDraft(draftToForm(draft).input);
     source = renderSourceSchema.parse(draft);
+    draftToRenderModel(source);
+    if (source.media?.length) await promoteMedia(transport, actor, invitation, expectedVersion);
   }
   const { data, error } = await transport.rpc("admin_publish_invitation", {
     actor, invitation, expected_version: expectedVersion, expected_counter: expectedCounter, validated_source: source,

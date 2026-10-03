@@ -10,7 +10,7 @@ import { countdownUnits } from "../../components/invitation/countdown.ts";
 
 test("template resolution requires an exact known ID and version", () => {
   assert.equal(resolveTemplate("ivory-botanical", 1)?.version, 1);
-  for (const pin of [{ id: "missing", version: 1 }, { id: "ivory-botanical", version: 2 }, { id: "ivory-botanical" }]) {
+  for (const pin of [{ id: "missing", version: 1 }, { id: "ivory-botanical", version: 3 }, { id: "ivory-botanical" }]) {
     assert.throws(() => prepareInvitation(invitationFixture, pin), InvitationConfigurationError);
   }
 });

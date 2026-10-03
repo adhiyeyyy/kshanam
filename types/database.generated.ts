@@ -1,4 +1,3 @@
-// Generated from the kshanam-dev Supabase schema using generate_typescript_types.
 export type Json =
   | string
   | number
@@ -887,6 +886,7 @@ export type Database = {
           asset_id: string
           caption: string | null
           created_at: string
+          enabled: boolean
           focal_x: number | null
           focal_y: number | null
           id: string
@@ -902,6 +902,7 @@ export type Database = {
           asset_id: string
           caption?: string | null
           created_at?: string
+          enabled?: boolean
           focal_x?: number | null
           focal_y?: number | null
           id?: string
@@ -917,6 +918,7 @@ export type Database = {
           asset_id?: string
           caption?: string | null
           created_at?: string
+          enabled?: boolean
           focal_x?: number | null
           focal_y?: number | null
           id?: string
@@ -1141,6 +1143,10 @@ export type Database = {
         Args: { actor: string; page?: number }
         Returns: Json
       }
+      admin_invitation_media_sources: {
+        Args: { actor: string; invitation: string; revision: string }
+        Returns: Json
+      }
       admin_publish_invitation: {
         Args: {
           actor: string
@@ -1168,6 +1174,21 @@ export type Database = {
           payload: Json
         }
         Returns: string
+      }
+      admin_save_invitation_media: {
+        Args: {
+          actor: string
+          expected_counter: number
+          expected_version: string
+          invitation: string
+          new_asset?: Json
+          placements: Json
+        }
+        Returns: undefined
+      }
+      invitation_media_delivery: {
+        Args: { actor?: string; asset: string; revision: string }
+        Returns: Json
       }
       invitation_public_pointer: {
         Args: { invitation_slug: string }

@@ -1,6 +1,6 @@
 # Kshanam
 
-Phase 6C development integration and security verification are complete. Publishing is not implemented. Product and architecture contracts are in `docs/`.
+Phase 6E invitation media and audio are implemented, including immutable publishing and controlled guest delivery. Product and architecture contracts are in `docs/`.
 
 Use Node.js 24 LTS and npm. Run `npm ci`, then `npm run dev`. Validation: `npm run lint`, `npm run typecheck`, `npm run test:env`, `npm run test:surface`, `npm run test:templates`, `npm run test:drafts`, `npm run test:preview`, `npm run test:save`, `sh supabase/tests/run-local.sh`, `npm run build`.
 
@@ -43,3 +43,13 @@ Apply `20261002181455_immutable_invitation_publishing.sql` before running publis
 Phase 6D verification passed against the fictional `dev-test-phase6d-publishing-20261002` record: browser create/preview/publish, edit without live changes, and republish to the same slug. Revisions 1 and 2 remain published with the same Ivory v1 pin; revision 3 is a separate editable draft. The current pointer selects revision 2. Mobile 390×844 and desktop 1440px show correct event/venue/copy, working countdown and no overflow or admin controls. A two-editor publish conflict returns a clear publishing/reload message and enabled controls without losing the newer draft. Concurrent HTTP retries of revision 1 return its original result without moving revision 2's pointer.
 
 All 20 application tests, all three native database suites, lint, typecheck and production build pass. Public/admin HTML checks pass for 14 routes, including real public invitation 200, missing/unpublished invitation 404 and public admin 404. All 15 client artifacts and tested HTML exclude server credentials/config/private renderer fields. Remote checks confirm RLS on all 21 tables, 42 anonymous/authenticated table-read denials, closed new RPC grants, security-invoker/empty-search-path functions and public-key RPC/table denial. Advisors retain intentional no-policy information and an existing Auth leaked-password-protection warning; unused Auth and external admin gateway hardening remain launch gates. No production deployment or load-capacity claim is made.
+
+### Phase 6E media setup and verification
+
+Apply `20261003122644_invitation_media_audio.sql` before using media. Development MCP records identical SQL under `20261003124222` (`invitation_media_audio`); retain this mapping when comparing migration history. The migration provisions private `invitation-drafts` and `invitation-published` Storage buckets, each capped at 12 MiB and accepting only processed WebP/MP3. Do not make either bucket public or add browser write/list policies. Existing server-only Supabase configuration is sufficient on both deployments; no new secrets are required.
+
+`sharp@0.35.5`, already installed through Next.js, is now an explicit pinned dependency. The Node.js runtime processes images and serves controlled media/ranges. Server Actions permit 13 MiB request bodies (12 MiB audio plus multipart overhead); each gallery file uses a separate request. Images accept JPEG/PNG/static WebP, max 10 MiB/40 MP, and produce metadata-free WebP within 1600×1600. Audio accepts MP3 only, max 12 MiB/10 minutes; operators own rights/licensing. Gallery count is capped at 20.
+
+Run `npm run test:media` in addition to every existing application script (including `test:publishing`), `sh supabase/tests/run-local.sh`, lint, typecheck and build. The database runner includes Storage stand-ins and media checks. Orphan cleanup is deferred; removals detach draft references and never delete historical published files. Staging failures and uncertain saves retain inaccessible private objects for later maintenance.
+
+Real development verification uses fictional slug `dev-test-phase6e-media-20261003`: admin hero upload, three gallery uploads, reorder, alt/caption edit, MP3 upload/play/pause, private mobile/desktop preview, publish, draft hero replacement/gallery removal/audio disable without live changes, and republish. Versions 1 and 2 retain their own media; version 3 is editable. No production deployment is performed. Measured DEV image originals total 398,625 bytes versus 44,476 bytes across four guest WebP derivatives (1600×1200); this synthetic fixture result is not a general traffic/performance claim.
