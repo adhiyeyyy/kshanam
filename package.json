@@ -22,7 +22,8 @@
     "test:save": "node --experimental-strip-types --experimental-test-module-mocks --test lib/invitations/save.test.ts",
     "test:preview": "node --experimental-strip-types --experimental-test-module-mocks --test lib/invitations/preview.test.ts",
     "test:publishing": "node --experimental-strip-types --experimental-test-module-mocks --test lib/invitations/publishing.test.ts",
-    "test:media": "node --experimental-strip-types --experimental-test-module-mocks --test lib/invitations/media.test.ts"
+    "test:media": "node --experimental-strip-types --experimental-test-module-mocks --test lib/invitations/media.test.ts",
+    "test:ui": "node --experimental-strip-types --experimental-test-module-mocks --test components/product/ui.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

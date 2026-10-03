@@ -9,12 +9,13 @@ import { saveInvitation, publishInvitation } from "./actions";
 
 type Field = Exclude<keyof DraftInput, "sections" | "templateId" | "templateVersion">;
 const groups: { title: string; fields: { key: Field; label: string; type?: string; optional?: boolean; long?: boolean; max: number }[] }[] = [
-  { title: "Invitation", fields: [{ key: "slug", label: "Slug — lowercase letters, numbers and hyphens", max: 80 }, { key: "locale", label: "Locale (for example en-IN)", max: 35 }, { key: "timezone", label: "Timezone (for example Asia/Kolkata)", max: 100 }] },
-  { title: "People", fields: [{ key: "person1", label: "Person 1 display name", max: 140 }, { key: "family1", label: "Person 1 family/subtext", optional: true, max: 2000 }, { key: "person2", label: "Person 2 display name", max: 140 }, { key: "family2", label: "Person 2 family/subtext", optional: true, max: 2000 }] },
-  { title: "Primary event", fields: [{ key: "eventTitle", label: "Event title", max: 300 }, { key: "date", label: "Event date", type: "date", max: 10 }, { key: "time", label: "Start time in the selected timezone", type: "time", max: 5 }] },
+  { title: "The couple", fields: [{ key: "person1", label: "First partner’s name", max: 140 }, { key: "person2", label: "Second partner’s name", max: 140 }, { key: "family1", label: "First partner’s family or dedication", optional: true, max: 2000 }, { key: "family2", label: "Second partner’s family or dedication", optional: true, max: 2000 }] },
+  { title: "The celebration", fields: [{ key: "eventTitle", label: "Event title", max: 300 }, { key: "date", label: "Event date", type: "date", max: 10 }, { key: "time", label: "Start time", type: "time", max: 5 }] },
   { title: "Venue", fields: [{ key: "venueName", label: "Venue name", max: 300 }, { key: "address", label: "Address", long: true, max: 2000 }, { key: "mapUrl", label: "Google Maps URL (HTTPS)", type: "url", optional: true, max: 2048 }] },
   { title: "Invitation copy", fields: [{ key: "welcome", label: "Welcome message", long: true, max: 2000 }, { key: "closing", label: "Closing message", long: true, max: 2000 }] },
+  { title: "Invitation settings", fields: [{ key: "slug", label: "Invitation link", max: 80 }, { key: "locale", label: "Language & formatting", max: 35 }, { key: "timezone", label: "Event timezone", max: 100 }] },
 ];
+const groupIds = ["couple", "celebration", "venue", "copy", "settings"];
 
 export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId, publishedVersionId, templateName, rules, media = [] }: {
   media?: SourceMedia[]; initial: DraftInput; id?: string | null; editCounter?: number; draftVersionId?: string; publishedVersionId?: string | null; templateName: string;
@@ -27,58 +28,80 @@ export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId,
   const [publishState, publishAction, publishing] = useActionState(publishInvitation.bind(null, id ?? "", draftVersionId ?? "", editCounter), { error: "" });
   const [mediaBusy, setMediaBusy] = useState(false);
   const [mediaDirty, setMediaDirty] = useState(false);
+  const [invalid, setInvalid] = useState<string[]>([]);
   const pending = saving || publishing || mediaBusy;
   const state = operation === "publish" ? publishState : saveState;
   const sectionValue = (type: SectionConfig["type"], change: Partial<SectionConfig>) => {
     setDirty(true);
     setValues((old) => ({ ...old, sections: old.sections.map((s) => s.type === type ? { ...s, ...change } : s) }));
   };
-  return <>
-    {id && draftVersionId && <MediaEditor id={id} revision={draftVersionId} counter={editCounter} initial={media} disabled={saving || publishing || dirty} onBusy={setMediaBusy} onDirty={setMediaDirty} />}
-  <form action={action} aria-busy={pending} className="max-w-2xl">
+  return <div className="editor-layout">
+    <nav className="editor-nav" aria-label="Editor sections">{groups.map((group, index) => <a key={group.title} href={`#editor-${groupIds[index]}`}>{group.title}</a>)}<a href="#editor-sections">Sections</a>{id && <a href="#editor-media">Photos &amp; audio</a>}</nav>
+    <div className="editor-body">
+  <form id="invitation-form" action={action} aria-busy={pending} className="editor-form" noValidate onSubmit={(event) => {
+    if ((event.nativeEvent as SubmitEvent).submitter?.hasAttribute("formnovalidate")) return;
+    const fields = Array.from(event.currentTarget.elements).filter((field): field is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement =>
+      (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) && !field.disabled && !field.checkValidity());
+    setInvalid(fields.map((field) => field.name));
+    if (fields.length) { event.preventDefault(); fields[0].scrollIntoView({ block: "center" }); fields[0].focus({ preventScroll: true }); }
+  }} onFocusCapture={(event) => {
+    const field = event.target;
+    const rail = document.querySelector(".editor-actions");
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) || !rail || getComputedStyle(rail).position !== "sticky") return;
+    const bounds = field.getBoundingClientRect(), actions = rail.getBoundingClientRect();
+    if (bounds.bottom > actions.top && actions.top < window.innerHeight) field.scrollIntoView({ block: "center" });
+  }}>
     <input type="hidden" name="editCounter" value={editCounter} />
-    <p role="status">{publishing ? "Publishing invitation…" : saving ? "Saving draft…" : dirty ? "Unsaved changes" : "Draft information"}</p>
-    {state.error && <p role="alert" className="border p-3">{state.error}
+    <div className="form-status"><p role="status">{publishing ? "Publishing invitation…" : saving ? "Saving draft…" : dirty ? "Unsaved changes" : "Draft information"}</p>{id && <span className={`ui-badge ${publishedVersionId ? "badge-live" : "badge-draft"}`}>{publishedVersionId ? "Live version available" : "Not published"}</span>}</div>
+    {invalid.length > 0 && <p role="alert" className="ui-notice notice-error">Complete the highlighted fields before saving.</p>}
+    {state.error && <p role="alert" className="ui-notice notice-error">{state.error}
       {state.type === "conflict" && id && <> <a href={`/admin/invitations/${id}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">Reload latest</a></>}
     </p>}
-    {id && <p>Draft · {publishedVersionId ? <>Published version available. <a href={`/invite/${initial.slug}`} target="_blank" rel="noopener noreferrer" className="underline">View live invitation</a> <span className="break-all">/invite/{initial.slug}</span></> : "Not published"}</p>}
+    {id && publishedVersionId && <p className="ui-notice">Draft edits leave your live invitation unchanged. <a href={`/invite/${initial.slug}`} target="_blank" rel="noopener noreferrer">View live invitation ↗</a></p>}
     <fieldset disabled={pending || mediaDirty}>
-      <p><label htmlFor="template">Template</label><br />
-        <select id="template" name="template" className="min-h-11 w-full border p-2" defaultValue={`${initial.templateId}@${initial.templateVersion}`}>
+      <div className="template-field"><div className="field"><label htmlFor="template">Invitation design</label>
+        <select id="template" name="template" className="ui-input" defaultValue={`${initial.templateId}@${initial.templateVersion}`}>
           <option value={`${initial.templateId}@${initial.templateVersion}`}>{templateName} · version {initial.templateVersion}</option>
-        </select></p>
-      {groups.map((group) => <fieldset key={group.title} className="my-6 border p-3">
-        <legend className="px-1 font-semibold">{group.title}</legend>
+        </select></div><p>Every detail belongs to this design. Your published version stays exactly as it was.</p></div>
+      {groups.map((group, index) => <fieldset key={group.title} className="form-panel" id={`editor-${groupIds[index]}`}>
+        <legend>{group.title}</legend>
+        {index === 1 && <p className="panel-description">Times use the event timezone in invitation settings.</p>}
+        <div className="field-grid">
         {group.fields.map(({ key, label, type, optional, long, max }) => {
           const props = { id: key, name: key, value: values[key], required: !optional, maxLength: max,
             onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-              setDirty(true); setValues((old) => ({ ...old, [key]: event.target.value }));
-            }, className: "min-h-11 w-full border p-2 focus-visible:outline-2 focus-visible:outline-offset-2" };
-          return <p key={key}><label htmlFor={key}>{label}{optional ? " (optional)" : ""}</label><br />
-            {long ? <textarea {...props} rows={3} /> : <input {...props} type={type ?? "text"} readOnly={key === "slug" && id !== null} />}
-            {key === "slug" && id && <small>Slugs remain fixed after creation.</small>}</p>;
+              setDirty(true); setInvalid((old) => old.filter((name) => name !== key)); setValues((old) => ({ ...old, [key]: event.target.value }));
+            }, className: "ui-input", "aria-invalid": invalid.includes(key) || undefined,
+            "aria-describedby": key === "slug" || key === "locale" || key === "timezone" || invalid.includes(key) ? `${key}-help` : undefined };
+          return <div className={`field ${long || key === "eventTitle" || key === "slug" ? "field-wide" : ""}`} key={key}><label htmlFor={key}>{label}{optional && <span>optional</span>}</label>
+            {long ? <textarea {...props} rows={3} className="ui-input resize-none" /> : <input {...props} type={type ?? "text"} readOnly={key === "slug" && id !== null} />}
+            {(key === "slug" || key === "locale" || key === "timezone" || invalid.includes(key)) && <small className="helper" id={`${key}-help`}>{invalid.includes(key) ? "Enter a valid value for this field." : key === "slug" ? id ? "This link stays fixed after creation." : "Lowercase letters, numbers, and hyphens. Example: asha-and-kiran" : key === "locale" ? "Formatting code, for example en-IN." : "Use a named timezone, for example Asia/Kolkata."}</small>}</div>;
         })}
+        </div>
       </fieldset>)}
-      <fieldset className="my-6 border p-3"><legend className="px-1 font-semibold">Sections</legend>
-        <p>Unique positions control order. Hero is first; closing is last. Disabled sections retain their information.</p>
+      <fieldset className="form-panel" id="editor-sections"><legend>Invitation sections</legend>
+        <p className="panel-description">Choose what guests see and the order it appears. Turning a section off keeps its details saved.</p>
         {rules.map(({ type, mayDisable, position }) => {
           const section = values.sections.find((s) => s.type === type)!;
-          return <div key={type} className="my-3 flex flex-wrap items-center gap-3">
+          return <div key={type} className="section-row">
             {!mayDisable && <input type="hidden" name={`${type}-enabled`} value="on" />}
-            <label className="inline-flex min-h-11 items-center gap-2">
-              <input type="checkbox" name={mayDisable ? `${type}-enabled` : undefined} checked={section.enabled} disabled={!mayDisable}
-                onChange={(e) => sectionValue(type, { enabled: e.target.checked })} /> {type}{!mayDisable ? " (required)" : ""}
+            <label className="ui-toggle-label">
+              <input className="ui-toggle" type="checkbox" name={mayDisable ? `${type}-enabled` : undefined} checked={section.enabled} disabled={!mayDisable}
+                onChange={(e) => sectionValue(type, { enabled: e.target.checked })} /> <span>{type.charAt(0).toUpperCase() + type.slice(1)}{!mayDisable && <small className="helper"> · Required</small>}</span>
             </label>
-            <label htmlFor={`${type}-order`}>Position</label>
+            <div className="section-order"><label htmlFor={`${type}-order`}>Position</label>
             <input id={`${type}-order`} name={`${type}-order`} type="number" min={position === "free" ? 1 : 0} max={position === "free" ? 999 : 1000}
-              readOnly={position !== "free"} value={section.order} onChange={(e) => sectionValue(type, { order: Number(e.target.value) })} required className="min-h-11 w-24 border p-2" />
+              readOnly={position !== "free"} value={section.order} onChange={(e) => sectionValue(type, { order: Number(e.target.value) })} required className="ui-input" /></div>
           </div>;
         })}
       </fieldset>
-      <button type="submit" onClick={() => setOperation("save")} disabled={pending} className="min-h-11 border px-4 py-2 disabled:opacity-50">{saving ? "Saving…" : "Save draft"}</button>
-      {id && draftVersionId && <button type="submit" formAction={publishAction} formNoValidate onClick={() => setOperation("publish")} disabled={pending || dirty || mediaDirty}
-        className="ml-3 min-h-11 border px-4 py-2 disabled:opacity-50">{publishing ? "Publishing…" : "Publish saved draft"}</button>}
-      {id && <p>{dirty || pending || mediaDirty ? "Save changes before previewing." : <Link href={`/admin/invitations/${id}/preview`} prefetch={false} className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2">Preview saved draft</Link>}</p>}
     </fieldset>
-  </form></>;
+  </form>
+    {id && draftVersionId && <MediaEditor id={id} revision={draftVersionId} counter={editCounter} initial={media} disabled={saving || publishing || dirty} onBusy={setMediaBusy} onDirty={setMediaDirty} />}
+      <fieldset disabled={pending || mediaDirty} className="editor-actions"><div className="action-group"><button type="submit" form="invitation-form" onClick={() => setOperation("save")} disabled={pending} className="ui-button button-primary">{saving ? "Saving…" : "Save draft"}</button>
+      {id && !(dirty || pending || mediaDirty) && <Link href={`/admin/invitations/${id}/preview`} prefetch={false} className="ui-button button-secondary">Preview saved draft</Link>}</div>
+      {id && draftVersionId && <button type="submit" form="invitation-form" formAction={publishAction} formNoValidate onClick={() => setOperation("publish")} disabled={pending || dirty || mediaDirty}
+        className="ui-button button-secondary publish-button">{publishing ? "Publishing…" : "Publish saved draft"}</button>}
+      {id && <p className="helper">{dirty || pending || mediaDirty ? "Save changes before previewing." : "Preview your saved draft, then publish when everything feels right."}</p>}</fieldset>
+    </div></div>;
 }
