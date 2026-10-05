@@ -19,6 +19,7 @@ export function prepareInvitation(input: unknown, pinnedTemplate: unknown) {
   const parsed = invitationSchema.safeParse(input);
   if (!parsed.success) throw new InvitationConfigurationError("invalid-data");
   const data = parsed.data;
+  if ((template.version === 3) !== Boolean(data.story)) throw new InvitationConfigurationError("invalid-data");
   const enabled = data.sections.filter((section) => section.enabled).sort((a, b) => a.order - b.order);
   for (const section of data.sections) {
     if (!template.supportedSections.includes(section.type) || (!section.enabled && !SectionRegistry[section.type].mayDisable)) {

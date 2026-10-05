@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storySchema } from "./story.ts";
 import { invitationSchema, type SectionType } from "./schema.ts";
 import { prepareInvitation } from "./renderer.ts";
 import { TemplateRegistry } from "../../templates/registry.ts";
@@ -18,8 +19,9 @@ export const slugSchema = z.string().min(3).max(80).regex(/^[a-z0-9]+(-[a-z0-9]+
 const sectionConfig = z.strictObject({ type: z.enum(["hero", "welcome", "countdown", "events", "locations", "closing", "gallery"]),
   enabled: z.boolean(), order: z.int().min(0).max(1000) });
 export const draftInputSchema = z.strictObject({
+  story: storySchema.optional(),
   slug: slugSchema,
-  templateId: z.literal("ivory-botanical"), templateVersion: z.union([z.literal(1), z.literal(2)]),
+  templateId: z.literal("ivory-botanical"), templateVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   locale: invitationSchema.shape.metadata.shape.locale, timezone: invitationSchema.shape.events.element.shape.timezone,
   person1: required(140), person2: required(140), family1: z.string().trim().max(2000), family2: z.string().trim().max(2000),
   eventTitle: required(300), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -32,9 +34,10 @@ export const draftInputSchema = z.strictObject({
   }, "Use an HTTPS Google Maps URL"), z.literal("")]),
   welcome: required(2000), closing: required(2000), sections: z.array(sectionConfig).min(6).max(7),
 }).superRefine((input, ctx) => {
+  if ((input.templateVersion === 3) !== Boolean(input.story)) ctx.addIssue({ code: "custom", path: ["story"], message: "Story content is required only for Ivory v3." });
   try { eventInstant(input.date, input.time, input.timezone); }
   catch { ctx.addIssue({ code: "custom", path: ["date"], message: "Use a valid date/time in the selected timezone; ambiguous daylight-saving times are not supported." }); }
-  const count = input.templateVersion === 2 ? 7 : 6;
+  const count = input.templateVersion >= 2 ? 7 : 6;
   if (input.sections.length !== count || (input.templateVersion === 1 && input.sections.some((s) => s.type === "gallery")) || new Set(input.sections.map((s) => s.type)).size !== count || new Set(input.sections.map((s) => s.order)).size !== count
     || input.sections.some((s) => (!SectionRegistry[s.type].mayDisable && !s.enabled)
       || (SectionRegistry[s.type].position === "first" && s.order !== 0)
@@ -81,6 +84,7 @@ export function validateDraft(input: unknown) {
   const startAt = eventInstant(data.date, data.time, data.timezone);
   // Apply the unchanged template/section engine rules before any persistence.
   prepareInvitation({
+    ...(data.story ? { story: data.story } : {}),
     metadata: { title: `${data.person1} and ${data.person2}`, locale: data.locale, primaryEventId: "primary" },
     people: [{ id: "person-1", role: "partner", name: data.person1 }, { id: "person-2", role: "partner", name: data.person2 }],
     events: [{ id: "primary", title: data.eventTitle, start: startAt, timezone: data.timezone, venueId: "venue" }],

@@ -1,10 +1,12 @@
 import { sourceMediaSchema } from "./media-input.ts";
 import { z } from "zod";
+import { storySchema } from "./story.ts";
 import { prepareInvitation } from "./renderer.ts";
 import { draftInputSchema, sectionContent } from "./authoring.ts";
 
 export const renderSourceSchema = z.object({
-  templateId: z.literal("ivory-botanical"), templateVersion: z.union([z.literal(1), z.literal(2)]),
+  story: storySchema.optional(),
+  templateId: z.literal("ivory-botanical"), templateVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   version: z.object({ title: z.string(), locale: z.string(), timezone: z.string(), welcome: z.string(), closing: z.string(), primaryEventKey: z.literal("primary") }),
   people: z.array(z.object({ key: z.enum(["person-1", "person-2"]), name: z.string(), role: z.literal("partner"), family: z.string().nullable() })).length(2),
   venues: z.array(z.object({ key: z.literal("venue"), name: z.string(), address: z.string(), mapUrl: z.string().nullable() })).length(1),
@@ -24,6 +26,7 @@ export function draftToRenderModel(value: unknown) {
   const images = media.filter((m) => m.kind === "image" && m.enabled);
   const audio = media.find((m) => m.kind === "audio" && m.enabled);
   const data = {
+    ...(draft.story ? { story: draft.story } : {}),
     metadata: { title: draft.version.title, locale: draft.version.locale, primaryEventId: draft.version.primaryEventKey },
     people: draft.people.map((p) => ({ id: p.key, role: p.role, name: p.name, ...(p.family ? { familyText: p.family } : {}) })),
     events: draft.events.map((e) => ({ id: e.key, title: e.title, start: e.start, timezone: e.timezone, venueId: e.venueKey })),
@@ -41,6 +44,7 @@ export function draftToForm(value: unknown) {
   const first = draft.people.find((p) => p.key === "person-1")!;
   const second = draft.people.find((p) => p.key === "person-2")!;
   return { id: draft.id, editCounter: draft.editCounter, draftVersionId: draft.draftVersionId, publishedVersionId: draft.publishedVersionId, media: draft.media ?? [], input: draftInputSchema.parse({
+    ...(draft.story ? { story: draft.story } : {}),
     slug: draft.slug, templateId: draft.templateId, templateVersion: draft.templateVersion,
     locale: draft.version.locale, timezone: draft.version.timezone, person1: first.name, person2: second.name,
     family1: first.family ?? "", family2: second.family ?? "", eventTitle: draft.events[0].title,

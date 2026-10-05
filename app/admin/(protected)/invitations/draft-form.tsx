@@ -1,13 +1,14 @@
 "use client";
 
 import type { SourceMedia } from "@/lib/invitations/media-input";
+import { StoryEditor } from "./story-editor";
 import { MediaEditor } from "./media-editor";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import type { DraftInput, SectionConfig } from "@/lib/invitations/authoring";
 import { saveInvitation, publishInvitation } from "./actions";
 
-type Field = Exclude<keyof DraftInput, "sections" | "templateId" | "templateVersion">;
+type Field = Exclude<keyof DraftInput, "sections" | "templateId" | "templateVersion" | "story">;
 const groups: { title: string; fields: { key: Field; label: string; type?: string; optional?: boolean; long?: boolean; max: number }[] }[] = [
   { title: "The couple", fields: [{ key: "person1", label: "First partner’s name", max: 140 }, { key: "person2", label: "Second partner’s name", max: 140 }, { key: "family1", label: "First partner’s family or dedication", optional: true, max: 2000 }, { key: "family2", label: "Second partner’s family or dedication", optional: true, max: 2000 }] },
   { title: "The celebration", fields: [{ key: "eventTitle", label: "Event title", max: 300 }, { key: "date", label: "Event date", type: "date", max: 10 }, { key: "time", label: "Start time", type: "time", max: 5 }] },
@@ -79,8 +80,9 @@ export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId,
         })}
         </div>
       </fieldset>)}
+      {values.story && <StoryEditor value={values.story} onChange={(story) => { setDirty(true); setValues((old) => ({ ...old, story })); }} />}
       <fieldset className="form-panel" id="editor-sections"><legend>Invitation sections</legend>
-        <p className="panel-description">Choose what guests see and the order it appears. Turning a section off keeps its details saved.</p>
+        <p className="panel-description">{values.templateVersion === 3 ? "Choose what guests see. This design owns the chapter sequence." : "Choose what guests see and the order it appears. Turning a section off keeps its details saved."}</p>
         {rules.map(({ type, mayDisable, position }) => {
           const section = values.sections.find((s) => s.type === type)!;
           return <div key={type} className="section-row">
@@ -91,7 +93,7 @@ export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId,
             </label>
             <div className="section-order"><label htmlFor={`${type}-order`}>Position</label>
             <input id={`${type}-order`} name={`${type}-order`} type="number" min={position === "free" ? 1 : 0} max={position === "free" ? 999 : 1000}
-              readOnly={position !== "free"} value={section.order} onChange={(e) => sectionValue(type, { order: Number(e.target.value) })} required className="ui-input" /></div>
+              readOnly={position !== "free" || values.templateVersion === 3} value={section.order} onChange={(e) => sectionValue(type, { order: Number(e.target.value) })} required className="ui-input" /></div>
           </div>;
         })}
       </fieldset>

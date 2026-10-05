@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storySchema } from "./story.ts";
 
 const key = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 const text = z.string().trim().min(1).max(2000);
@@ -49,6 +50,7 @@ export const templatePinSchema = z.strictObject({ id: key, version: z.int().posi
 export type TemplatePin = z.infer<typeof templatePinSchema>;
 
 export const invitationSchema = z.strictObject({
+  story: storySchema.optional(),
   metadata: z.strictObject({ title: text, locale, primaryEventId: key }),
   people: z.array(z.strictObject({ id: key, role: text, name: text, familyText: text.optional() })).min(1).max(100),
   events: z.array(z.strictObject({
@@ -80,6 +82,7 @@ export const invitationSchema = z.strictObject({
   const media = new Set(data.media.map((m) => m.id));
   const venues = new Set(data.venues.map((v) => v.id));
   if (!events.has(data.metadata.primaryEventId)) fail("Missing primary event");
+  for (const event of [...(data.story?.program?.events ?? []), ...(data.story?.additionalEvents?.events ?? [])]) if (event.venueId && !venues.has(event.venueId)) fail("Missing story venue");
   for (const event of data.events) if (event.venueId && !venues.has(event.venueId)) fail("Missing venue");
   if (data.sharing.imageId && !data.media.some((image) => image.id === data.sharing.imageId && !image.decorative)) fail("Missing meaningful sharing image");
   for (const section of data.sections) {

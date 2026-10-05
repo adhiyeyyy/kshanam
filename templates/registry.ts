@@ -1,3 +1,4 @@
+import { IvoryBotanicalStory } from "./ivory-botanical/v3/renderer.ts";
 import { IvoryBotanicalMedia } from "./ivory-botanical/v2/renderer.ts";
 import { IvoryBotanical } from "./ivory-botanical/v1/renderer.ts";
 import { themeSchema } from "../lib/invitations/schema.ts";
@@ -14,7 +15,7 @@ const ivoryV1: TemplateDefinition = Object.freeze({
   Renderer: IvoryBotanical,
 });
 
-export const TemplateRegistry: readonly TemplateDefinition[] = Object.freeze([ivoryV1, Object.freeze({ ...ivoryV1, version: 2, supportedSections: Object.freeze([...ivoryV1.supportedSections, "gallery"] as const), Renderer: IvoryBotanicalMedia })]);
+export const TemplateRegistry: readonly TemplateDefinition[] = Object.freeze([ivoryV1, Object.freeze({ ...ivoryV1, version: 2, supportedSections: Object.freeze([...ivoryV1.supportedSections, "gallery"] as const), Renderer: IvoryBotanicalMedia }), Object.freeze({ ...ivoryV1, version: 3, supportedSections: Object.freeze([...ivoryV1.supportedSections, "gallery"] as const), Renderer: IvoryBotanicalStory })]);
 
 export function resolveTemplate(id: string, version: number): TemplateDefinition | undefined {
   return TemplateRegistry.find((template) => template.id === id && template.version === version);

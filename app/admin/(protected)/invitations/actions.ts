@@ -18,11 +18,15 @@ export async function saveInvitation(id: string | null, _previous: SaveState, fo
     person1: text("person1"), person2: text("person2"), family1: text("family1"), family2: text("family2"),
     eventTitle: text("eventTitle"), date: text("date"), time: text("time"), venueName: text("venueName"),
     address: text("address"), mapUrl: text("mapUrl"), welcome: text("welcome"), closing: text("closing"),
-    sections: [...defaultSections, ...(Number(version) === 2 ? [{ type: "gallery", enabled: true, order: 50 }] : [])].map(({ type }) => ({ type, enabled: text(`${type}-enabled`) === "on", order: Number(text(`${type}-order`)) })),
+    sections: [...defaultSections, ...(Number(version) >= 2 ? [{ type: "gallery", enabled: true, order: 50 }] : [])].map(({ type }) => ({ type, enabled: text(`${type}-enabled`) === "on", order: Number(text(`${type}-order`)) })),
   };
   let saved: string;
-  try { saved = await saveDraft(input, id, Number(text("editCounter"))); }
+  try {
+    const payload = Number(version) === 3 ? { ...input, story: JSON.parse(String(text("story"))) } : input;
+    saved = await saveDraft(payload, id, Number(text("editCounter")));
+  }
   catch (error) {
+    if (error instanceof SyntaxError) return { type: "validation", error: "Story content is invalid. Reload and try again." };
     if (error instanceof z.ZodError) return { type: "validation", error: `Check these fields: ${[...new Set(error.issues.map((issue) => issue.path[0] ?? "draft"))].join(", ")}. Required sections and positions must be valid.` };
     if (error instanceof DraftServiceError) return { type: error.code === "40001" || error.code === "PT409" ? "conflict" : "server", error: error.message };
     return { type: "server", error: "Unable to save this draft. Keep a copy of your changes and try again." };

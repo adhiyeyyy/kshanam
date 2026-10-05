@@ -13,6 +13,7 @@ mock.module("react", { namedExports: { ...React,
 async function component(path: string) {
   let source = await readFile(new URL(path, import.meta.url), "utf8");
   source = source.replace('import { MediaEditor } from "./media-editor";', 'const MediaEditor = () => null;');
+  source = source.replace('import { StoryEditor } from "./story-editor";', 'const StoryEditor = () => null;');
   source = source.replace('import { saveInvitation, publishInvitation } from "./actions";', 'const saveInvitation = () => {}; const publishInvitation = () => {};');
   let code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   for (const [name, target] of [["react", "react"], ["react/jsx-runtime", "react/jsx-runtime"], ["next/link", "next/link.js"]]) code = code.replace(`from "${name}"`, `from ${JSON.stringify(import.meta.resolve(target))}`);

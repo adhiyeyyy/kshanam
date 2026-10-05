@@ -41,6 +41,7 @@ psql -X -q -v ON_ERROR_STOP=1 -f "$repository/supabase/tests/database_foundation
 psql -X -q -v ON_ERROR_STOP=1 -f "$repository/supabase/tests/draft_authoring.sql"
 psql -X -q -v ON_ERROR_STOP=1 -f "$repository/supabase/tests/publishing.sql"
 psql -X -q -v ON_ERROR_STOP=1 -f "$repository/supabase/tests/media.sql"
+psql -X -q -v ON_ERROR_STOP=1 -f "$repository/supabase/tests/cinematic.sql"
 if [ "${GENERATE_RPC_TYPES:-0}" = 1 ]; then
   python3 "$repository/supabase/tests/generate-rpc-types.py"
 fi
