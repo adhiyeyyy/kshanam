@@ -1,6 +1,6 @@
 import { createElement as h, type ReactNode } from "react";
 import { Countdown } from "../../../components/invitation/countdown.ts";
-import { DateReveal, OpeningControl, StoryExperience } from "./experience.ts";
+import { DateReveal, OpeningControl, StoryAudio, StoryExperience } from "./experience.ts";
 import type { TemplateRenderProps } from "../../contracts.ts";
 import type { InvitationData } from "../../../lib/invitations/schema.ts";
 import type { StoryContent } from "../../../lib/invitations/story.ts";
@@ -10,17 +10,20 @@ function Sprig() {
   return h("svg", { viewBox: "0 0 200 280", className: "story-sprig", fill: "none", "aria-hidden": true },
     h("path", { d: "M41 270Q113 179 130 18M80 209Q42 158 32 104M108 142Q152 109 174 66", stroke: "currentColor", strokeWidth: 1 }),
     ...[[55,239,-35],[73,213,35],[87,184,-40],[102,152,45],[114,117,-35],[124,82,30],[130,40,-20],[48,148,-50],[153,98,45]].map(([x,y,r], i) =>
-      h("ellipse", { key: i, cx: x, cy: y, rx: 11, ry: 27, transform: `rotate(${r} ${x} ${y})`, fill: "currentColor", fillOpacity: .12, stroke: "currentColor", strokeWidth: .6 })));
+      h("g", { key: i, transform: `translate(${x} ${y}) rotate(${r})` },
+        h("path", { d: "M0-28C18-15 18 12 0 28C-17 12-15-16 0-28Z", fill: "currentColor", fillOpacity: .24, stroke: "currentColor", strokeWidth: .7 }),
+        h("path", { d: "M0-24Q4 0 0 25M1-8L9-14M2 5L-8-2", stroke: "currentColor", strokeWidth: .5 }))));
 }
 
 function chapter(id: string, heading: string | undefined, body: ReactNode, kind = id) {
   return h("section", { key: id, id: `v3-${id}`, tabIndex: -1, className: `story-chapter story-${kind}`, "data-chapter": kind,
     "aria-labelledby": heading ? `v3-${id}-heading` : undefined },
+    h("div", { className: "story-chapter-ornament", "aria-hidden": true }, h(Sprig)),
     heading && h("h2", { id: `v3-${id}-heading`, tabIndex: -1 }, heading), body);
 }
 
 function photo(item: InvitationData["media"][number], hero = false) {
-  return h("figure", { key: item.id, className: hero ? "story-photo-frame" : "story-print" },
+  return h("figure", { key: item.id, className: hero ? "story-photo-frame" : "story-print", "data-reveal": hero ? undefined : "print" },
     h("img", { src: item.url, alt: item.alt, width: item.width, height: item.height, loading: "lazy", decoding: "async" }),
     item.caption && h("figcaption", null, item.caption));
 }
@@ -41,28 +44,36 @@ export function IvoryBotanicalStory({ data, sections }: TemplateRenderProps) {
     { ...(time ? { dateStyle: "medium", timeStyle: "short" } as const : { dateStyle: "full" } as const), timeZone: primary.timezone }).format(new Date(start)));
   const paragraphs = (text: string) => text.split(/\n\s*\n/).map((line, i) => h("p", { key: i }, line));
   const timeline = (items: NonNullable<StoryContent["program"]>["events"]) => h("ol", { className: "story-timeline" },
-    orderedStoryEvents(items).map((event, index) => h("li", { key: `${event.start}-${index}`, style: { "--node": index } as React.CSSProperties },
-      date(event.start, true), h("h3", null, event.title), h("p", null, event.description),
+    orderedStoryEvents(items).map((event, index) => h("li", { key: `${event.start}-${index}`, "data-reveal": "event", style: { "--node": index } as React.CSSProperties },
+      h("h3", null, event.title), date(event.start, true), h("p", null, event.description),
       h("p", { className: "story-caption" }, event.venue ?? data.venues.find((v) => v.id === event.venueId)!.name))));
   const welcome = sections.find((s) => s.type === "welcome");
   const closing = sections.find((s) => s.type === "closing");
   const gallery = sections.find((s) => s.type === "gallery");
   const firstChapter = welcome || story.letter ? "invitation" : story.dateReveal ? "date" : "program";
   const cover = data.media.find((image) => image.id === data.sharing.imageId);
+  const dateParts = new Intl.DateTimeFormat(data.metadata.locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: primary.timezone }).formatToParts(new Date(primary.start));
+  const datePart = (type: Intl.DateTimeFormatPartTypes) => dateParts.find((part) => part.type === type)?.value;
   return h(StoryExperience, { children: h("main", { lang: data.metadata.locale, className: "story-main" },
+    h("noscript", null, h("style", null, ".ivory-story *{animation:none!important}.story-date-reveal>.story-button{display:none}")),
     h("section", { className: "story-opening", "aria-labelledby": "v3-opening-heading" },
       h("a", { className: "story-skip", href: `#v3-${firstChapter}` }, "Skip opening"),
-      h("div", { className: "story-gate", "aria-hidden": true }, h(Sprig), h(Sprig)),
+      h("div", { className: "story-gate", "aria-hidden": true }, h(Sprig), h(Sprig), h(Sprig), h(Sprig)),
       h("div", { className: "story-opening-copy" }, h("p", { className: "story-eyebrow" }, story.opening.line),
         h("div", { className: "story-seal", "aria-hidden": true }, monogram),
         h("h1", { id: "v3-opening-heading" }, partners.map((p, i) => h("span", { key: p.id }, i > 0 && h("em", null, "&"), p.name))),
         (story.opening.familyLine || partners.some((p) => p.familyText)) && h("p", { className: "story-family" }, story.opening.familyLine ?? partners.map((p) => p.familyText).filter(Boolean).join(" · ")),
         h("p", { className: "story-caption" }, date(primary.start)), h(OpeningControl, { target: firstChapter }))),
     (welcome || story.letter) && chapter("invitation", story.letter?.heading ?? (welcome?.type === "welcome" ? welcome.content.heading : "An invitation for you"),
-      h("div", { className: "story-letter" }, h("span", { className: "story-rule", "aria-hidden": true }),
-        welcome?.type === "welcome" && paragraphs(welcome.content.message), story.letter?.secondaryParagraph && paragraphs(story.letter.secondaryParagraph)), "letter"),
+      h("div", { className: "story-letter-copy" }, h("span", { className: "story-rule", "aria-hidden": true }),
+        welcome?.type === "welcome" && paragraphs(welcome.content.message), story.letter?.secondaryParagraph && paragraphs(story.letter.secondaryParagraph),
+        h("p", { className: "story-letter-signature" }, couple)), "letter"),
     story.dateReveal && chapter("date", story.dateReveal.heading, h(DateReveal, { ornament: h(Sprig), children:
-      h("div", null, h("p", { className: "story-date-type" }, date(primary.start)), story.dateReveal.supportingLine && h("p", null, story.dateReveal.supportingLine)) })),
+      h("div", null, h("time", { className: "story-date-type", dateTime: primary.start, "aria-label": new Intl.DateTimeFormat(data.metadata.locale, { dateStyle: "full", timeZone: primary.timezone }).format(new Date(primary.start)) },
+        h("span", { className: "story-date-weekday", "aria-hidden": true }, datePart("weekday")),
+        h("span", { className: "story-date-day", "aria-hidden": true }, datePart("day")),
+        h("span", { className: "story-date-month", "aria-hidden": true }, `${datePart("month")} ${datePart("year")}`)),
+        story.dateReveal.supportingLine && h("p", { className: "story-date-support" }, story.dateReveal.supportingLine)) })),
     cover && chapter("portrait", undefined, photo(cover, true)),
     enabled("countdown") && story.countdown && chapter("countdown", story.countdown.heading || undefined,
       h("div", null, h(Countdown, { target: story.countdown.target }), h("p", { className: "story-caption" }, date(story.countdown.target, true)))),
@@ -74,11 +85,11 @@ export function IvoryBotanicalStory({ data, sections }: TemplateRenderProps) {
       h("dl", { className: "story-dress-columns" }, h("div", null, h("dt", null, "Women"), h("dd", null, story.dressCode.women)), h("div", null, h("dt", null, "Men"), h("dd", null, story.dressCode.men))),
       story.dressCode.note && h("p", { className: "story-caption" }, story.dressCode.note))),
     story.additionalEvents && chapter("additional", story.additionalEvents.heading, timeline(story.additionalEvents.events)),
-    story.transportation && chapter("transport", story.transportation.heading, paragraphs(story.transportation.instructions), "logistics"),
-    story.accommodation && chapter("stay", story.accommodation.heading, h("div", null, paragraphs(story.accommodation.information), story.accommodation.checkInOut && h("p", { className: "story-caption" }, story.accommodation.checkInOut)), "logistics"),
+    story.transportation && chapter("transport", story.transportation.heading, h("div", { className: "story-practical-copy" }, paragraphs(story.transportation.instructions))),
+    story.accommodation && chapter("stay", story.accommodation.heading, h("div", { className: "story-practical-copy" }, paragraphs(story.accommodation.information), story.accommodation.checkInOut && h("p", { className: "story-caption" }, story.accommodation.checkInOut))),
     gallery?.type === "gallery" && gallery.content.imageIds.length > 0 && chapter("gallery", story.gallery ? story.gallery.heading || undefined : gallery.content.heading,
       h("div", { className: "story-gallery-grid" }, gallery.content.imageIds.map((id) => photo(data.media.find((image) => image.id === id)!)))),
-    story.rsvp && chapter("rsvp", story.rsvp.heading, h("form", { className: "story-rsvp", "aria-describedby": "v3-rsvp-status" },
+    story.rsvp && chapter("rsvp", story.rsvp.heading, h("form", { className: "story-rsvp-form", "aria-describedby": "v3-rsvp-status" },
       h("p", { id: "v3-rsvp-status", role: "status" }, "Online replies are not available yet. Please contact the hosts to confirm your attendance."),
       h("fieldset", { disabled: true }, h("legend", null, story.rsvp.attendanceQuestion),
         h("select", { name: "attendance", "aria-label": story.rsvp.attendanceQuestion }, h("option", { value: "yes" }, story.rsvp.acceptLabel ?? "Yes"), h("option", { value: "no" }, story.rsvp.declineLabel ?? "No")),
@@ -88,6 +99,5 @@ export function IvoryBotanicalStory({ data, sections }: TemplateRenderProps) {
     closing?.type === "closing" && chapter("closing", story.closing?.heading ?? closing.content.heading,
       h("div", null, h(Sprig), paragraphs(closing.content.message), h("p", { className: "story-signature" }, couple),
         story.closing?.signature && h("p", null, story.closing.signature), h("div", { className: "story-monogram", "aria-hidden": true }, monogram))),
-    data.audio?.enabled && h("aside", { className: "story-audio", "aria-label": "Invitation audio" },
-      h("span", null, data.audio.title), h("audio", { src: data.audio.url, controls: true, preload: "none", "aria-label": data.audio.title }))) });
+    data.audio?.enabled && h(StoryAudio, { url: data.audio.url, title: data.audio.title })) });
 }

@@ -27,13 +27,13 @@ Optional story groups can be omitted. Existing section enable/disable controls g
 
 Template presentation uses original botanical SVG geometry, warm ivory `#f7f3e9`, sage `#78907a`, antique gold `#a48952`, and dark green `#213d32`. Native Palatino/Georgia display and serif body text pair with system utility text. No font download or new package is required.
 
-Opening ornaments resolve within four seconds. Names remain readable throughout. Open invitation triggers a 450 ms paper dissolve, then focuses the next chapter; Skip opening is an immediate native anchor. Neither action locks scrolling or starts audio. There is no required replay or long wait.
+The art-direction opening resolves within 4.5 seconds: frame and foliage first, names in separate beats, family line and date later, then the Open invitation control. Open and Skip use native anchors; Open also moves keyboard focus without scripted scrolling. Reduced motion and no-JavaScript mode display the complete opening immediately. Neither action starts audio or locks scrolling.
 
-Date reveal unfolds a botanical cover after a horizontal pointer drag of more than 35 px or a normal keyboard/tap button. The date remains available to assistive technology and also appears in the opening/program. Reduced motion and no-JavaScript fallback remove the cover immediately.
+Date reveal parts two botanical paper leaves after a horizontal pointer drag of more than 35 px, a tap on the cover, or the keyboard/button control. The day, month/year and supporting copy have separate visual beats. The date remains available to assistive technology and also appears in the opening/program. Reduced motion and no-JavaScript fallback remove the cover immediately.
 
-One IntersectionObserver triggers distinct chapter choreography: letter ink and drawing rule, portrait aperture, settling countdown numbers, growing timeline line and staggered nodes, composed venue appearance, printed gallery photographs, and a quiet botanical closing. Core copy is server-rendered and readable without observer support; no section waits indefinitely for animation. Reduced motion disables CSS choreography and bypasses the opening dissolve. No scroll-jacking, canvas, WebGL, animation framework or video background is used.
+One IntersectionObserver triggers chapters and individual event/print entrances, then unobserves them. Four motifs connect the scenes: botanical growth, folded paper, expanding frames and image wipes. The letter reveals paragraph groups; the portrait has a framed crop/scale reveal; countdown containers settle once; timeline titles precede details; venue typography replaces the card; gallery prints reveal individually; the closing returns to the opening frame. Core copy is server-rendered and readable without observer support; no section waits indefinitely for animation. Reduced motion disables all CSS choreography and removes the date cover. No scroll-jacking, canvas, WebGL, animation framework or video background is used.
 
-Gallery images use the existing optimized WebP derivatives, explicit dimensions, asynchronous decoding and lazy loading. Native sticky audio controls use `preload="none"`, never autoplay, and retain playback position during scrolling. Uploaded-audio licensing responsibility is unchanged.
+Gallery images use the existing optimized WebP derivatives, explicit dimensions, asynchronous decoding and lazy loading. A compact persistent “Play our song” control enhances one native audio element after hydration. It exposes play/pause state, supports Enter/Space and visible focus, handles end/error/retry states, uses `preload="none"`, never autoplays, and retains playback position during scrolling. Native controls remain available without JavaScript. Uploaded-audio licensing responsibility is unchanged.
 
 RSVP is a disabled visual contract with a visible explanation directing guests to contact their hosts. It cannot submit or claim success. No RSVP persistence subsystem was added.
 
@@ -72,7 +72,7 @@ Chromium 154, local production build, 390 × 844 / 768 × 844 / 1440 × 844:
 - Private preview checked at all three widths. Editor save/reload works; editing a draft leaves published content unchanged.
 - Public admin/list/new/editor/preview routes return 404. Old V1/V2 published invitations render with their original renderer.
 
-The fixture contains 243 DOM elements and three image derivatives totalling 563,804 bytes (104,722 / 314,508 / 144,574 bytes). Maximum dimension is 1600 px. No animation dependency was added. This is a local browser verification, not a physical-phone FPS or field-performance guarantee.
+The final art-direction public fixture contains 833 DOM elements (830 in private canvas preview) and three image derivatives totalling 563,804 bytes (104,722 / 314,508 / 144,574 bytes). Maximum dimension is 1600 px. No animation dependency was added. This is a local browser verification, not a physical-phone FPS or field-performance guarantee.
 
 All 31 app tests pass, including four focused V3 tests. All five SQL test suites pass: foundation, authoring, publishing, media, cinematic. Lint, typecheck, production build and whitespace check pass. New DB tests cover story save/projection, V3 retention during media saves, publish/next-draft copying, immutable story content, and private grants.
 
@@ -120,3 +120,27 @@ Recommended next phase: focused guest usability/accessibility testing on physica
 - `templates/ivory-botanical/v3/renderer.ts`
 - `templates/ivory-botanical/v3/styles.css`
 - `templates/registry.ts`
+
+## Art-direction pass — 5 October 2026
+
+The initial comparison against the supplied recording found a flat opening, copy arriving together, repeated fades, little viewport ownership, a sentence-shaped date, a plain photo frame, a boxed venue, identical travel/stay panels, a mobile gallery grid, native audio chrome and a footer-like ending. The reference was revisited at its opening, letter, date/photo, program and closing beats. Its artwork, composition and music were not copied.
+
+The opening now uses layered original leaves and a double curved frame. Its entry crosses from dark green to warm paper. The letter, date, portrait, countdown, venue and closing have deliberately large scene compositions. Dress uses a quiet split layout; travel aligns left; accommodation shifts inward with a rule. The gallery overlaps unequal prints on desktop and uses alternating widths and crops in one mobile column. The closing simplifies to message, couple signature and returning initials.
+
+Reveals last 500–800 ms; scene/frame/image transitions last 900–1200 ms; the opening completes in 4.5 seconds; button feedback lasts 200 ms. Countdown entrance animation belongs to its existing containers, so second-by-second values do not restart it. Native scrolling remains untouched: no wheel handler, scroll snap, required horizontal scene or scroll-driven layout loop.
+
+Visual iteration found and fixed a wrapping four-digit countdown, an RSVP wrapper/form class collision at 1440px, and decorative overflow from the date leaves and venue foliage. Full public and private-preview journeys were captured and reviewed at 390 × 844, 768 × 844 and 1440 × 844. All 13 chapters, three loaded images, chronological events, countdown date math, map URL, disabled RSVP, keyboard opening/date/audio, drag/tap reveal and continuous audio playback passed with zero console errors and horizontal overflow. Reduced-motion and no-JavaScript journeys also passed at all three widths. No-JavaScript mode retains native audio and readable dates; the live countdown requires JavaScript, with its absolute date still visible.
+
+Two Chromium runs at 390 × 844 with 4× CPU throttling sampled the opening, date reveal and portrait transition. The first captured 478 frame intervals (median 16.7 ms, p95 16.8 ms, maximum 50 ms, one 51 ms long task). The second captured 243 intervals (median 33.3 ms, p95 33.4 ms, maximum 66.7 ms, no long tasks). Browser frame cadence varied between runs; these results do not establish a sustained 60 FPS mobile guarantee. Zero audio media requests occurred before a guest play action. Audio end, failure and retry were checked with the synthetic DEV sample, muted during automated playback. These are local desktop measurements, not a physical-phone or Safari guarantee. No package, font, media asset, schema, RPC, RLS rule, publishing/storage path, admin field or V1/V2 file changed.
+
+The read-only browser check is retained at `templates/ivory-botanical/v3/verify.browser.mjs`. Run against the local production servers with an existing Playwright installation:
+
+```sh
+rtk proxy env KSHANAM_PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs node templates/ivory-botanical/v3/verify.browser.mjs
+```
+
+`KSHANAM_VERIFY_LIVE` and `KSHANAM_VERIFY_PREVIEW` can override the fixture URLs. Screenshots and JSON results go to ignored `work/v3-browser/`; screenshots are review artifacts, not brittle assertions.
+
+All 31 app tests, all five disposable PostgreSQL suites, lint, typecheck, production build and whitespace checks passed. The final secret scan covered 18 client artifacts and six HTML responses with zero matches. Anonymous private reads/RPC remain denied; public admin routes remain 404; old V1/V2 invitations still render. A read-only DEV query reconfirmed all three published-source digests listed above.
+
+The remaining visual difference is the reference’s denser painted ornamentation. V3 deliberately retains its own quieter botanical linework, warmer paper scenes and native navigation. Physical iOS/Android and Safari review remains outstanding.
