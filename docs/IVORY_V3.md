@@ -163,3 +163,27 @@ A normalized pre/post DOM comparison proves all 13 sections after the opening ar
 Native desktop Safari was exercised through its real UI: closed doors, Open, immediate playing state, revealed frame, Pause, reload and Skip followed by scrolling. Safari WebDriver could not create a session because Allow remote automation is disabled; no settings were changed. Chrome mobile widths are emulated, not physical iOS/Android tests. The remaining reference gap is its dense painted emerald/gold artwork; Kshanam uses independently drawn ivory/sage linework. The exact reference music remains unused because its reuse rights have not been confirmed.
 
 Files in this replacement: `templates/ivory-botanical/v3/experience.ts`, `templates/ivory-botanical/v3/renderer.ts`, `templates/ivory-botanical/v3/styles.css`, `templates/ivory-botanical/v3/verify.browser.mjs`, `docs/IVORY_V3.md`.
+
+
+## Studio integration and compact audio — 5 October 2026
+
+The studio catalog now presents separate, explicitly numbered Ivory v1, v2 and v3 choices. Each choice links to its exact public design example and to a new draft with that exact version selected. New invitations can select any of the three released pins before their first save; gallery fields and story content follow the selected version. Saved invitations continue to offer only their saved pin. Existing media-upgrade behavior, exact renderer resolution, published snapshots, revision history and optimistic concurrency remain unchanged. Unknown catalog versions return 404 rather than selecting a fallback.
+
+`/templates/ivory-botanical?version=3` uses fictional public design-example content, the actual v3 renderer, ceremonial doors and an interactive date reveal. The unversioned example retains v1. Preview-specific CSS removes the guest shell's negative margin and excludes story headings from marketing typography without changing guest invitations or v1/v2 presentation.
+
+The large floating song/title pill is removed. A 44px circular icon remains for the existing play/pause requirement and accessible retry. It has keyboard support, visible focus, state-specific accessible names, and a screen-reader error description. Failure changes its icon and name to Retry music; successful playback clears the error. Track titles are not passed to the client audio component or rendered in its markup, so the synthetic DEV track label is absent from v3 guest HTML, including hydration props. Without JavaScript, native controls appear inline at the end of the invitation rather than floating over it.
+
+Open still calls `audio.play()` synchronously in the trusted activation handler. No music plays before a gesture. Skip before Open remains silent; Skip during playback leaves music running. One persistent audio element retains playback while scrolling. Audio errors never block the opening and allow a fresh gesture to retry.
+
+No schema, migration, RPC, RLS, storage, release metadata, dependency or v1/v2 template file changes were needed. Existing published-source digests remain exactly those listed above; the database retains released `ivory-botanical@1`, `@2` and `@3` records and 21/21 public tables with RLS enabled.
+
+The retained `verify.studio.mjs` check creates and publishes a fictional invitation through the real studio on a DEV configuration. It verifies catalog selection, all three new-draft options, saved draft preview, v3 publication/live rendering, private draft edits, restoration of original copy, explicit demo versions, unknown-pin rejection and mobile layout. It intentionally leaves the fictional verification record available for inspection. Run with the same existing Playwright module as `verify.browser.mjs`; output is written to ignored `work/v3-browser/studio-results.json`.
+
+Validation: 32 application tests (including environment, surface and story suites), all five disposable PostgreSQL suites, lint, explicit typecheck, production build and whitespace checks passed. Complete guest/private-preview journeys passed at 390, 768 and 1440px with all 13 chapters, three loaded photographs and no browser errors. Open playback, persistent scrolling, Skip, forced failure/retry, repeat activation, keyboard/touch, lost-event recovery, reduced motion and no-JavaScript checks passed. The studio selection/save/preview/publish/live/draft-isolation check passed. Secret scanning covered 111 source files, 18 client artifacts and nine HTML responses with zero matches; anonymous private reads and draft RPC remained denied. Public studio routes, including the catalog and version-specific creation route, return 404.
+
+Verified studio-created DEV fixture:
+- Private preview: http://127.0.0.1:3102/admin/invitations/b934a95d-a20d-4ac2-b7ac-a621da0c5dfa/preview
+- Live: http://127.0.0.1:3101/invite/dev-test-ivory-studio-v3-1791220334447
+- Catalog example: http://127.0.0.1:3101/templates/ivory-botanical?version=3
+
+The existing full-media DEV invitation and preview URLs above remain available for checking the compact audio control. Local servers now run from current main. No production deployment occurred. Physical iOS/Android and a full Safari automation run remain unverified in this integration pass.

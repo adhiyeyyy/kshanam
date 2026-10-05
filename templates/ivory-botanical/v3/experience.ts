@@ -123,7 +123,7 @@ export function DateReveal({ children, ornament }: { children: ReactNode; orname
     createElement("noscript", null, createElement("style", null, ".story-date-cover{display:none}")));
 }
 
-export function StoryAudio({ url, title }: { url: string; title: string }) {
+export function StoryAudio({ url }: { url: string }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -137,11 +137,11 @@ export function StoryAudio({ url, title }: { url: string; title: string }) {
   };
   return createElement("aside", { className: "story-audio", "aria-label": "Invitation audio", "data-enhanced": enhanced },
     // eslint-disable-next-line react-hooks/refs -- createElement attaches this handler; only a guest click reads the audio ref.
-    createElement("button", { type: "button", onClick: toggle, "aria-pressed": playing, "aria-controls": "v3-song" },
-      createElement("span", { className: "story-audio-symbol", "aria-hidden": true }, playing ? "Ⅱ" : "♪"),
-      createElement("span", null, playing ? "Pause" : "Play our song", createElement("small", null, title))),
+    createElement("button", { type: "button", onClick: toggle, "aria-pressed": playing, "aria-controls": "v3-song",
+      "aria-label": playing ? "Pause music" : failed ? "Retry music" : "Play music", "aria-describedby": failed ? "v3-song-status" : undefined },
+      createElement("span", { className: "story-audio-symbol", "aria-hidden": true }, playing ? "Ⅱ" : failed ? "↻" : "♪")),
     // eslint-disable-next-line react-hooks/refs -- React receives the ref; event handlers read it only after render.
-    createElement("audio", { id: "v3-song", ref: audio, src: url, controls: true, loop: true, preload: "none", "aria-label": title,
-      onPlay: () => { setPlaying(true); setFailed(false); }, onPause: () => setPlaying(false), onEnded: () => setPlaying(false), onError: () => setFailed(true) }),
-    failed && createElement("span", { role: "status" }, "Song could not start. Play our song to retry."));
+    createElement("audio", { id: "v3-song", ref: audio, src: url, controls: true, loop: true, preload: "none", "aria-label": "Invitation music",
+      onPlay: () => { setPlaying(true); setFailed(false); }, onPause: () => setPlaying(false), onEnded: () => setPlaying(false), onError: () => { setPlaying(false); setFailed(true); } }),
+    failed && createElement("span", { id: "v3-song-status", role: "status" }, "Song could not start. Use Retry music to try again."));
 }

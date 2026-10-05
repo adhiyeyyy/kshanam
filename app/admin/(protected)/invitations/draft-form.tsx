@@ -6,6 +6,7 @@ import { MediaEditor } from "./media-editor";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import type { DraftInput, SectionConfig } from "@/lib/invitations/authoring";
+import { storyDefaults } from "@/lib/invitations/story";
 import { saveInvitation, publishInvitation } from "./actions";
 
 type Field = Exclude<keyof DraftInput, "sections" | "templateId" | "templateVersion" | "story">;
@@ -18,8 +19,9 @@ const groups: { title: string; fields: { key: Field; label: string; type?: strin
 ];
 const groupIds = ["couple", "celebration", "venue", "copy", "settings"];
 
-export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId, publishedVersionId, templateName, rules, media = [] }: {
+export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId, publishedVersionId, templateName, templateOptions = [], rules, media = [] }: {
   media?: SourceMedia[]; initial: DraftInput; id?: string | null; editCounter?: number; draftVersionId?: string; publishedVersionId?: string | null; templateName: string;
+  templateOptions?: readonly { version: 1 | 2 | 3; label: string }[];
   rules: { type: SectionConfig["type"]; mayDisable: boolean; position: string }[];
 }) {
   const [values, setValues] = useState(initial);
@@ -61,9 +63,17 @@ export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId,
     {id && publishedVersionId && <p className="ui-notice">Draft edits leave your live invitation unchanged. <a href={`/invite/${initial.slug}`} target="_blank" rel="noopener noreferrer">View live invitation ↗</a></p>}
     <fieldset disabled={pending || mediaDirty}>
       <div className="template-field"><div className="field"><label htmlFor="template">Invitation design</label>
-        <select id="template" name="template" className="ui-input" defaultValue={`${initial.templateId}@${initial.templateVersion}`}>
-          <option value={`${initial.templateId}@${initial.templateVersion}`}>{templateName} · version {initial.templateVersion}</option>
-        </select></div><p>Every detail belongs to this design. Your published version stays exactly as it was.</p></div>
+        <select id="template" name="template" className="ui-input" value={`${values.templateId}@${values.templateVersion}`} onChange={(event) => {
+          const selected = templateOptions.find((item) => event.target.value === `${initial.templateId}@${item.version}`);
+          if (id || !selected) return;
+          setDirty(true);
+          setValues((old) => ({ ...old, templateVersion: selected.version,
+            story: selected.version === 3 ? old.story ?? storyDefaults : undefined,
+            sections: selected.version === 1 ? old.sections.filter((section) => section.type !== "gallery") : old.sections.some((section) => section.type === "gallery") ? old.sections : [...old.sections, { type: "gallery", enabled: true, order: 50 }],
+          }));
+        }}>
+          {(id || !templateOptions.length ? [{ version: initial.templateVersion, label: "Saved design" }] : templateOptions).map((template) => <option key={template.version} value={`${initial.templateId}@${template.version}`}>{templateName} · v{template.version} · {template.label}</option>)}
+        </select></div><p>Every detail belongs to this design. Your published version stays exactly as it was. <a href={`/templates/ivory-botanical?version=${values.templateVersion}`} target="_blank" rel="noopener noreferrer">Preview this design ↗</a>{id && " This draft keeps its saved design version."}</p></div>
       {groups.map((group, index) => <fieldset key={group.title} className="form-panel" id={`editor-${groupIds[index]}`}>
         <legend>{group.title}</legend>
         {index === 1 && <p className="panel-description">Times use the event timezone in invitation settings.</p>}
@@ -83,7 +93,7 @@ export function DraftForm({ initial, id = null, editCounter = 0, draftVersionId,
       {values.story && <StoryEditor value={values.story} onChange={(story) => { setDirty(true); setValues((old) => ({ ...old, story })); }} />}
       <fieldset className="form-panel" id="editor-sections"><legend>Invitation sections</legend>
         <p className="panel-description">{values.templateVersion === 3 ? "Choose what guests see. This design owns the chapter sequence." : "Choose what guests see and the order it appears. Turning a section off keeps its details saved."}</p>
-        {rules.map(({ type, mayDisable, position }) => {
+        {rules.filter(({ type }) => values.sections.some((section) => section.type === type)).map(({ type, mayDisable, position }) => {
           const section = values.sections.find((s) => s.type === type)!;
           return <div key={type} className="section-row">
             {!mayDisable && <input type="hidden" name={`${type}-enabled`} value="on" />}

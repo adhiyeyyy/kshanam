@@ -11,6 +11,7 @@ import { resolveTemplate } from "../../templates/registry.ts";
 import { storySchema } from "./story.ts";
 import { orderedStoryEvents } from "../../templates/ivory-botanical/v3/renderer.ts";
 import { invitationFixture } from "../../fixtures/invitation.ts";
+import { ivoryCatalog } from "../../templates/catalog.ts";
 
 const source = { templateId: "ivory-botanical", templateVersion: 3, story: cinematicDraft.story,
   version: { title: "Asha & Kiran", locale: "en-IN", timezone: "Asia/Kolkata", welcome: cinematicDraft.welcome, closing: cinematicDraft.closing, primaryEventKey: "primary" },
@@ -26,6 +27,8 @@ test("v3 exact pin requires content-only opening; old pins and renderer identiti
   assert.equal(resolveTemplate(pin.id, 1)?.Renderer.name, "IvoryBotanical");
   assert.equal(resolveTemplate(pin.id, 2)?.Renderer.name, "IvoryBotanicalMedia");
   assert.equal(resolveTemplate(pin.id, 4), undefined);
+  assert.deepEqual(ivoryCatalog.map((item) => item.version), [1, 2, 3]);
+  for (const item of ivoryCatalog) assert.ok(resolveTemplate(pin.id, item.version));
   assert.throws(() => prepareInvitation(invitationFixture, pin));
   assert.throws(() => validateDraft({ ...cinematicDraft, story: undefined }));
   assert.throws(() => validateDraft({ ...cinematicDraft, story: { opening: { line: "" } } }));
@@ -37,11 +40,13 @@ test("story sequence, sorted timeline, logistics and RSVP status render as escap
   const revision = "00000000-0000-4000-8000-000000000001";
   const media = ["hero", "gallery", "gallery", "audio"].map((role, index) => {
     const id = `00000000-0000-4000-8000-00000000000${index + 2}`;
-    return { id, role, order: role === "gallery" ? 3 - index : 0, kind: role === "audio" ? "audio" : "image", mime: role === "audio" ? "audio/mpeg" : "image/webp", width: role === "audio" ? null : 800, height: role === "audio" ? null : 1000, bytes: 10000, alt: role === "audio" ? "" : `Photograph ${index}`, caption: `Caption ${index}`, enabled: true, url: `/media/${revision}/${id}` };
+    return { id, role, order: role === "gallery" ? 3 - index : 0, kind: role === "audio" ? "audio" : "image", mime: role === "audio" ? "audio/mpeg" : "image/webp", width: role === "audio" ? null : 800, height: role === "audio" ? null : 1000, bytes: 10000, alt: role === "audio" ? "" : `Photograph ${index}`, caption: role === "audio" ? "DEV audio sample" : `Caption ${index}`, enabled: true, url: `/media/${revision}/${id}` };
   });
   const html = markup({ ...source, media });
   assert.ok(html.indexOf("Caption 2") < html.indexOf("Caption 1"));
   assert.ok(html.includes('preload="none"') && !html.includes("autoPlay") && !html.includes("autoplay"));
+  assert.ok(!html.includes("DEV audio sample") && !html.includes("Play our song") && !html.includes("<small"));
+  assert.ok(html.includes('aria-label="Play music"') && html.includes('aria-controls="v3-song"'));
   const ids = ["invitation", "date", "portrait", "countdown", "program", "venue", "dress", "additional", "transport", "stay", "gallery", "rsvp", "closing"].map((id) => html.indexOf(`id="v3-${id}"`));
   assert.ok(ids.every((position, index) => position >= 0 && (!index || position > ids[index - 1])));
   assert.ok(html.indexOf("Welcome &amp; morning tea") < html.indexOf("Lunch in the courtyard"));

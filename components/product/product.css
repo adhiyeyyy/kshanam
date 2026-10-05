@@ -69,10 +69,10 @@ html:has(.product-ui) { scrollbar-color: var(--ui-muted) var(--ui-stone); scroll
 .site-header nav { display: flex; align-items: center; gap: 32px; font-size: 13px; }
 .site-header nav a { min-height: 44px; display: inline-flex; align-items: center; }
 .site-header nav a:hover, .site-footer a:hover { color: var(--ui-gold); }
-.site :where(h1, h2, h3):not(.ivory *) { font-family: var(--ui-serif); font-weight: 400; }
-.site h1:not(.ivory *) { font-size: clamp(48px, 5.3vw, 76px); line-height: 1.07; letter-spacing: -.055em; text-wrap: balance; }
-.site h2:not(.ivory *) { font-size: clamp(36px, 3.4vw, 48px); line-height: 1.16; letter-spacing: -.035em; }
-.site h3:not(.ivory *) { font-size: 30px; line-height: 1.25; letter-spacing: -.02em; }
+.site :where(h1, h2, h3):not(.ivory *, .ivory-story *) { font-family: var(--ui-serif); font-weight: 400; }
+.site h1:not(.ivory *, .ivory-story *) { font-size: clamp(48px, 5.3vw, 76px); line-height: 1.07; letter-spacing: -.055em; text-wrap: balance; }
+.site h2:not(.ivory *, .ivory-story *) { font-size: clamp(36px, 3.4vw, 48px); line-height: 1.16; letter-spacing: -.035em; }
+.site h3:not(.ivory *, .ivory-story *) { font-size: 30px; line-height: 1.25; letter-spacing: -.02em; }
 .site em { color: var(--ui-gold); font-weight: 400; }
 .home-hero { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 64px; padding-block: 62px 76px; }
 .hero-copy .eyebrow { margin-bottom: 24px; }
@@ -157,6 +157,7 @@ html:has(.product-ui) { scrollbar-color: var(--ui-muted) var(--ui-stone); scroll
 .demo-disclaimer { text-align: center; font-size: 12px; color: var(--ui-muted); padding: 12px 20px; }
 .site .template-demo .ivory :where(h1,h2,h3) { font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; letter-spacing: normal; }
 .site .template-demo .ivory h1 { letter-spacing: -.045em; }
+.site .template-demo .ivory-story { margin:0; }
 .studio { background: #f7f8f5; display: grid; grid-template-columns: 208px minmax(0, 1fr); }
 .studio-sidebar { position: sticky; top: 0; align-self: start; min-height: 100svh; padding: 30px 20px; display: flex; flex-direction: column; border-right: 1px solid var(--ui-line); background: #f1f3ef; }
 .studio-sidebar .wordmark { font-size: 27px; gap: 4px; }
@@ -237,7 +238,7 @@ textarea.ui-input { resize: none; min-height: 118px; }
 .section-order { display: flex; align-items: center; gap: 10px; color: var(--ui-muted); font-size: 11px; }
 .section-order input { width: 68px; }
 .editor-actions { position: sticky; bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius); padding: 14px 18px; margin-top: 24px; box-shadow: 0 4px 14px #292f2b0a; z-index: 5; }
-.editor-actions .action-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.editor-actions .action-group,.studio-template-copy .action-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .editor-actions .ui-button { min-width: 96px; }
 .editor-actions .publish-button { min-width: 162px; }
 .editor-actions > .helper { flex-basis: 100%; }
@@ -258,6 +259,7 @@ textarea.ui-input { resize: none; min-height: 118px; }
 .media-footer { border-top: 1px solid var(--ui-line); padding-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .media-footer .helper { flex: 1; min-width: 160px; }
 .studio-template-card { background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius); max-width: 650px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.studio-template-card + .studio-template-card { margin-top:16px; }
 .studio-template-copy { padding: 28px; }
 .studio-template-copy h2 { font-size: 18px; font-weight: 500; margin-block: 14px 8px; }
 .studio-template-copy p { font-size: 12px; color: var(--ui-muted); margin-bottom: 18px; }

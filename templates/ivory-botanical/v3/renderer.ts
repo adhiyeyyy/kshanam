@@ -116,5 +116,5 @@ export function IvoryBotanicalStory({ data, sections }: TemplateRenderProps) {
     closing?.type === "closing" && chapter("closing", story.closing?.heading ?? closing.content.heading,
       h("div", null, h(Sprig), paragraphs(closing.content.message), h("p", { className: "story-signature" }, couple),
         story.closing?.signature && h("p", null, story.closing.signature), h("div", { className: "story-monogram", "aria-hidden": true }, monogram))),
-    data.audio?.enabled && h(StoryAudio, { url: data.audio.url, title: data.audio.title })) });
+    data.audio?.enabled && h(StoryAudio, { url: data.audio.url })) });
 }
