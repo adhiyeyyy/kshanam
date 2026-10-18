@@ -9,6 +9,7 @@ try {
 const url=process.env.KSHANAM_VERIFY_LIVE || 'http://127.0.0.1:3101/invite/dev-test-ivory-v3-20261005';
 const preview=process.env.KSHANAM_VERIFY_PREVIEW || 'http://127.0.0.1:3102/admin/invitations/9e745315-2292-4b59-ae1a-d5cd5b9fd518/preview?canvas=1';
 for (const {width,url:journey,surface} of [390,768,1440].flatMap(width=>[{width,url,surface:'live'},{width,url:preview,surface:'preview'}])) {
+ console.log(`Checking ${surface} at ${width}px`);
  const context=await browser.newContext({viewport:{width,height:844}});
  const page=await context.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
@@ -61,7 +62,7 @@ for (const {width,url:journey,surface} of [390,768,1440].flatMap(width=>[{width,
  const target=Date.parse('2030-11-10T10:00:00+05:30');const days=Math.floor((target-Date.now())/86400000);assert.equal(Number(await page.locator('.ivory-countdown dd').first().textContent()),days);
  const map=page.getByRole('link',{name:/Find the courtyard for/});assert.equal(await map.getAttribute('href'),'https://www.google.com/maps?q=Fort+Kochi');
  const audio=page.locator('audio');await audio.evaluate(a=>{a.muted=true});await page.getByRole('button',{name:/Play music|Retry music/}).focus();await page.keyboard.press('Enter');await page.waitForTimeout(800);assert.equal(await audio.evaluate(a=>a.paused),false);
- const before=await audio.evaluate(a=>a.currentTime);await page.locator('#v3-closing').scrollIntoViewIfNeeded();await page.waitForTimeout(500);assert.ok(await audio.evaluate(a=>a.currentTime)>before);const pause=page.getByRole('button',{name:/^Pause/});assert.equal(await pause.getAttribute('aria-pressed'),'true');await pause.press('Space');assert.equal(await audio.evaluate(a=>a.paused),true);
+ const before=await audio.evaluate(a=>a.currentTime);await page.locator('#v3-closing').scrollIntoViewIfNeeded();await page.waitForFunction(before=>document.querySelector('audio').currentTime>before,before,{timeout:15000});assert.ok(await audio.evaluate(a=>a.currentTime)>before);const pause=page.getByRole('button',{name:/^Pause/});assert.equal(await pause.getAttribute('aria-pressed'),'true');await pause.press('Space');assert.equal(await audio.evaluate(a=>a.paused),true);
  assert.equal(await page.locator('#v3-rsvp button').isDisabled(),true);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`document overflow ${width}`);
  await page.screenshot({path:`work/v3-browser/closing-${surface}-${width}.png`});
@@ -105,7 +106,7 @@ for (const width of [390,768,1440]) {
  assert.equal(await page.evaluate(()=>window.branchCheck.calls),2);
  assert.equal(await page.locator('.story-audio [role="status"]').count(),0);
  const position=await page.locator('audio').evaluate(a=>a.currentTime);
- await page.locator('#v3-closing').scrollIntoViewIfNeeded();await page.waitForTimeout(300);
+ await page.locator('#v3-closing').scrollIntoViewIfNeeded();await page.waitForFunction(position=>document.querySelector('audio').currentTime>position,position,{timeout:15000});
  assert.ok(await page.locator('audio').evaluate(a=>a.currentTime)>position);
  await page.reload();await page.waitForSelector('.story-opening[data-enhanced="true"]');
  assert.equal(await page.locator('audio').evaluate(a=>a.paused),true);

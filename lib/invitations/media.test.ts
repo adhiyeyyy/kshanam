@@ -118,3 +118,11 @@ test("controlled media delivery denies draft/missing content, serves bounded imm
   assert.equal((await GET(new Request("https://unit.example.invalid/media",{headers:{range:"bytes=999-"}}),{params})).status,416);
   visible=false; assert.equal((await GET(new Request("https://unit.example.invalid/media"),{params})).status,404);
 });
+
+
+test("the reference soundtrack uploads without changing its MPEG audio frames", async () => {
+  const original = await readFile(new URL("../../public/templates/ivory-botanical/v3/reference-song.mp3", import.meta.url));
+  const result = await processMedia(new File([original], "reference-song.mp3", { type: "audio/mpeg" }), "audio");
+  assert.deepEqual(result.buffer, original);
+  assert.ok(result.duration! > 96000 && result.duration! < 98000);
+});

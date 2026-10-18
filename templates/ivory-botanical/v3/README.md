@@ -2,7 +2,7 @@
 
 ## Reference soundtrack
 
-The public demo uses `public/templates/ivory-botanical/v3/reference-song.mp3`, extracted without modification from the user-supplied `zareqia.com.zip` (`zareqia.com/__l5e/assets-v1/40ff04bb-0b74-4971-bfc8-0dd5cb1d0835/track1.mp3`). SHA-256: `3ccd950625b4278992809e597575cb1fd3ec27629199c4825d9a0e61959e3e0d` (3,104,718 bytes). Only this exact static audio URL is accepted by the public render contract; arbitrary static/remote audio URLs remain rejected. Saved invitations continue to use their enabled uploaded soundtrack. Upload this MP3 through Photos & audio to use it in a saved invitation.
+The public demo uses `public/templates/ivory-botanical/v3/reference-song.mp3`, sourced from the user-supplied `zareqia.com.zip` (`zareqia.com/__l5e/assets-v1/40ff04bb-0b74-4971-bfc8-0dd5cb1d0835/track1.mp3`). The original file has a malformed ID3 size. Its first 118 metadata bytes are removed; all 3,714 MPEG audio frames are retained byte-for-byte, without transcoding. Original SHA-256: `3ccd950625b4278992809e597575cb1fd3ec27629199c4825d9a0e61959e3e0d` (3,104,718 bytes). The normalized MP3 is accepted by the existing strict media validator and can be uploaded through Photos & audio for a saved invitation. Only this exact static audio URL is accepted by the public render contract; arbitrary static/remote audio URLs remain rejected. Saved invitations continue to use their enabled uploaded soundtrack.
 
 ## Catalog and canvas refinement
 
