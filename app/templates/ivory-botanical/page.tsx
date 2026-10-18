@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { referenceSoundtrack } from "@/templates/ivory-botanical/v3/soundtrack";
 import { ivoryCatalog } from "@/templates/catalog";
 import { storyDefaults } from "@/lib/invitations/story";
 import { InvitationRenderer } from "@/lib/invitations/renderer";
@@ -12,7 +13,7 @@ export default async function TemplatePreviewPage({ searchParams }: { searchPara
   const selected = ivoryCatalog.find((item) => String(item.version) === version);
   if (!selected) notFound();
   const data = { ...invitationFixture,
-    audio: { url: "/templates/ivory-botanical/v3/reference-song.mp3", title: "Invitation music", enabled: true },
+    audio: { url: referenceSoundtrack.url, title: "Invitation music", enabled: true },
     sections: invitationFixture.sections.map((section) => section.type === "countdown" ? { ...section, enabled: true } : section), story: {
     ...storyDefaults,
     letter: { heading: "Dear ones, come closer", secondaryParagraph: "Come for the promises. Stay for the laughter and a long lunch beneath the trees." },

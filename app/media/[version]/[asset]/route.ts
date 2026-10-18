@@ -1,3 +1,4 @@
+import { referenceSoundtrack } from "@/templates/ivory-botanical/v3/soundtrack";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -16,6 +17,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ vers
     if (error || !data) return missing();
     const delivery = z.object({ bucket: z.enum(["invitation-drafts", "invitation-published"]), path: z.string(),
       mime: z.enum(["image/webp", "audio/mpeg"]), bytes: z.int().positive().max(12582912), checksum: z.string(), published: z.boolean() }).parse(data);
+    // Authorization and the exact version projection remain authoritative. The bundled
+    // soundtrack has identical bytes, so let static delivery stream its ranges immediately.
+    if (delivery.mime === "audio/mpeg" && delivery.bytes === referenceSoundtrack.bytes && delivery.checksum === referenceSoundtrack.checksum) {
+      return new Response(null, { status: 307, headers: { Location: referenceSoundtrack.url, "Cache-Control": "private, no-store" } });
+    }
     const { data: blob, error: downloadError } = await client.storage.from(delivery.bucket).download(delivery.path);
     if (downloadError || !blob) return missing();
     // ponytail: bounded V1 objects are buffered; stream ranges if larger media is introduced.

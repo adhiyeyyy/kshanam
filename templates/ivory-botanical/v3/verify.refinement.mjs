@@ -53,8 +53,8 @@ try {
   }
   await context.close();
  }
- const response=await fetch('http://127.0.0.1:3101/templates/ivory-botanical/v3/reference-song.mp3');
- const served=Buffer.from(await response.arrayBuffer());const local=await readFile('public/templates/ivory-botanical/v3/reference-song.mp3');
+ const response=await fetch('http://127.0.0.1:3101/templates/ivory-botanical/v3/reference-song-16604c7d9eb7.mp3');
+ const served=Buffer.from(await response.arrayBuffer());const local=await readFile('public/templates/ivory-botanical/v3/reference-song-16604c7d9eb7.mp3');
  assert.equal(createHash('sha256').update(served).digest('hex'),createHash('sha256').update(local).digest('hex'));
  console.log('PASS: fullscreen demo, top alignment, no leaves/chrome, gesture playback, persistent music; 390/768/1440; served MP3 matches reference; reduced motion, no-JS, retry, skip, keyboard pause, animation fallback.');
 } finally {await browser.close();}

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
+import { referenceSoundtrack } from "../../templates/ivory-botanical/v3/soundtrack.ts";
 import { processMedia, IMAGE_LIMIT, AUDIO_LIMIT } from "./media-processing.ts";
 import { placementsSchema } from "./media-input.ts";
 import { draftToRenderModel } from "./mapping.ts";
@@ -102,12 +103,12 @@ test("promotion validates ownership/checksum, fails without publication, and saf
 test("controlled media delivery denies draft/missing content, serves bounded immutable bytes and supports audio ranges", async () => {
   const buffer=Buffer.from("test-audio-bytes");
   const { createHash }=await import("node:crypto");
-  let visible=true;
-  mock.module("../supabase/service.ts",{namedExports:{createServiceClient:()=>({rpc:async()=>({data:visible?{bucket:"invitation-published",path:"private-operational-path",mime:"audio/mpeg",bytes:buffer.length,checksum:createHash("sha256").update(buffer).digest("hex"),published:true}:null,error:null}),
-    storage:{from:()=>({download:async()=>({data:new Blob([buffer]),error:null})})}})}});
+  let visible=true, bundled=false, downloads=0;
+  mock.module("../supabase/service.ts",{namedExports:{createServiceClient:()=>({rpc:async()=>({data:visible?{bucket:"invitation-published",path:"private-operational-path",mime:"audio/mpeg",bytes:bundled?referenceSoundtrack.bytes:buffer.length,checksum:bundled?referenceSoundtrack.checksum:createHash("sha256").update(buffer).digest("hex"),published:true}:null,error:null}),
+    storage:{from:()=>({download:async()=>{downloads++;return {data:new Blob([buffer]),error:null};}})}})}});
   process.env.NEXT_PUBLIC_SUPABASE_URL="https://unit.example.invalid";process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="unit-public";process.env.SUPABASE_SECRET_KEY="unit-secret";
   let code=ts.transpileModule(await readFile(new URL("../../app/media/[version]/[asset]/route.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
-  for(const [name,target] of [["zod",import.meta.resolve("zod")],["@/lib/supabase/service",new URL("../supabase/service.ts",import.meta.url).href],["@/lib/env/surface",new URL("../env/surface.ts",import.meta.url).href]])code=code.replace(`from "${name}"`,`from ${JSON.stringify(target)}`);
+  for(const [name,target] of [["zod",import.meta.resolve("zod")],["@/lib/supabase/service",new URL("../supabase/service.ts",import.meta.url).href],["@/lib/env/surface",new URL("../env/surface.ts",import.meta.url).href],["@/templates/ivory-botanical/v3/soundtrack",new URL("../../templates/ivory-botanical/v3/soundtrack.ts",import.meta.url).href]])code=code.replace(`from "${name}"`,`from ${JSON.stringify(target)}`);
   const {GET}=await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
   const params=Promise.resolve({version:revision,asset});
   const response=await GET(new Request("https://unit.example.invalid/media"),{params});
@@ -116,13 +117,19 @@ test("controlled media delivery denies draft/missing content, serves bounded imm
   const ranged=await GET(new Request("https://unit.example.invalid/media",{headers:{range:"bytes=2-5"}}),{params});
   assert.equal(ranged.status,206); assert.equal(await ranged.text(),buffer.subarray(2,6).toString());
   assert.equal((await GET(new Request("https://unit.example.invalid/media",{headers:{range:"bytes=999-"}}),{params})).status,416);
+  const before=downloads; bundled=true;
+  const redirect=await GET(new Request("https://unit.example.invalid/media"),{params});
+  assert.equal(redirect.status,307); assert.equal(redirect.headers.get("Location"),referenceSoundtrack.url);
+  assert.equal(redirect.headers.get("Cache-Control"),"private, no-store"); assert.equal(downloads,before);
   visible=false; assert.equal((await GET(new Request("https://unit.example.invalid/media"),{params})).status,404);
 });
 
 
 test("the reference soundtrack uploads without changing its MPEG audio frames", async () => {
-  const original = await readFile(new URL("../../public/templates/ivory-botanical/v3/reference-song.mp3", import.meta.url));
+  const original = await readFile(new URL("../../public/templates/ivory-botanical/v3/reference-song-16604c7d9eb7.mp3", import.meta.url));
   const result = await processMedia(new File([original], "reference-song.mp3", { type: "audio/mpeg" }), "audio");
   assert.deepEqual(result.buffer, original);
+  assert.equal(result.checksum, referenceSoundtrack.checksum);
+  assert.equal(result.bytes, referenceSoundtrack.bytes);
   assert.ok(result.duration! > 96000 && result.duration! < 98000);
 });
