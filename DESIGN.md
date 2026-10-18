@@ -90,3 +90,7 @@ Motion is limited to 160ms control color feedback and a 1px pressed affordance, 
 - Label examples and unavailable enquiries honestly; never invent testimonials, counts, or packages.
 - Do not apply product styles to existing guest invitations or change a pinned template's semantics.
 - Do not hide essential actions behind hover, add neon/glass, or make every block a rounded card.
+
+### Ivory Botanical v3 refinement
+
+The selectable catalog contains only v3. Existing v1/v2 published pins retain their original renderers. The v3 canvas uses clean architectural arches, fine gold rules, ivory paper, and sage panels without repeated leaf drawings. Its public demo fills the viewport without marketing navigation. Opening aligns the invitation to its start. The demo soundtrack is the exact MP3 supplied in the reference archive; customer-uploaded music and explicit disable choices remain authoritative.

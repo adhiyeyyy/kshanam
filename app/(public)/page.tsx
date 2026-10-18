@@ -12,7 +12,7 @@ export default function HomePage() {
         <Link className="ui-button button-primary" href="/templates">Find your invitation <Arrow /></Link>
         <p className="hero-footnote">Digital invitations. A personal touch.</p>
       </div>
-      <Link className="hero-art-link" href="/templates/ivory-botanical" aria-label="Preview Ivory Botanical"><TemplateArt /></Link>
+      <Link className="hero-art-link" href="/templates/ivory-botanical" aria-label="Preview Ivory Botanical v3"><TemplateArt /></Link>
     </section>
     <section className="brand-intro page-width" aria-labelledby="intro-title">
       <Emblem /><p className="eyebrow">MADE FOR YOUR MOMENT</p>
@@ -21,8 +21,8 @@ export default function HomePage() {
     </section>
     <section className="featured-section page-width" aria-labelledby="featured-title">
       <div className="section-heading"><div><p className="eyebrow">THE COLLECTION</p><h2 id="featured-title">Quietly distinctive.</h2></div><Link className="text-link" href="/templates">View the collection <Arrow /></Link></div>
-      <div className="featured-template"><Link href="/templates/ivory-botanical" aria-label="Explore Ivory Botanical" className="featured-art"><TemplateArt compact /></Link>
-        <div className="featured-copy"><span className="collection-label">OUR FIRST DESIGN</span><h3>Ivory Botanical</h3><p>Soft ivory, delicate botanicals, and graceful typography. An understated setting for your own story.</p><div className="template-details"><span>Botanical</span><span>Timeless</span><span>Warm ivory</span></div><Link className="ui-button button-secondary" href="/templates/ivory-botanical">Preview the invitation <Arrow /></Link></div>
+      <div className="featured-template"><Link href="/templates/ivory-botanical" aria-label="Explore Ivory Botanical v3" className="featured-art"><TemplateArt compact /></Link>
+        <div className="featured-copy"><span className="collection-label">OUR FIRST DESIGN</span><h3>Ivory Botanical v3</h3><p>Ceremonial doors, warm ivory, and graceful typography. A personal story that unfolds with every chapter.</p><div className="template-details"><span>Ceremonial</span><span>Timeless</span><span>Warm ivory</span></div><Link className="ui-button button-secondary" href="/templates/ivory-botanical">Preview the invitation <Arrow /></Link></div>
       </div>
     </section>
     <section className="process-section page-width" id="how-it-works" aria-labelledby="process-title">

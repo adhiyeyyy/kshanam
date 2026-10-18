@@ -5,27 +5,12 @@ import type { TemplateRenderProps } from "../../contracts.ts";
 import type { InvitationData } from "../../../lib/invitations/schema.ts";
 import type { StoryContent } from "../../../lib/invitations/story.ts";
 
-// Original sprig geometry, drawn for Kshanam. Never contains essential text.
-function Sprig() {
-  return h("svg", { viewBox: "0 0 200 280", className: "story-sprig", fill: "none", "aria-hidden": true },
-    h("path", { d: "M41 270Q113 179 130 18M80 209Q42 158 32 104M108 142Q152 109 174 66", stroke: "currentColor", strokeWidth: 1 }),
-    ...[[55,239,-35],[73,213,35],[87,184,-40],[102,152,45],[114,117,-35],[124,82,30],[130,40,-20],[48,148,-50],[153,98,45]].map(([x,y,r], i) =>
-      h("g", { key: i, transform: `translate(${x} ${y}) rotate(${r})` },
-        h("path", { d: "M0-28C18-15 18 12 0 28C-17 12-15-16 0-28Z", fill: "currentColor", fillOpacity: .24, stroke: "currentColor", strokeWidth: .7 }),
-        h("path", { d: "M0-24Q4 0 0 25M1-8L9-14M2 5L-8-2", stroke: "currentColor", strokeWidth: .5 }))));
-}
-
-// Original carved arch and laurel inlay. No reference geometry or external artwork.
+// Fine architectural arches frame the ceremonial doors.
 function DoorInlay() {
   return h("svg", { viewBox: "0 0 240 640", className: "story-door-art", fill: "none", preserveAspectRatio: "none", "aria-hidden": true },
     h("path", { d: "M14 624V128Q14 48 120 16Q226 48 226 128V624ZM25 612V133Q25 62 120 29Q215 62 215 133V612Z", stroke: "currentColor", strokeWidth: 1.3 }),
     h("path", { d: "M39 588V147Q39 86 120 51Q201 86 201 147V588ZM49 577V152Q49 99 120 64Q191 99 191 152V577Z", stroke: "currentColor", strokeWidth: .6 }),
     h("path", { d: "M70 554Q97 532 120 553Q143 532 170 554M80 563Q102 550 120 566Q138 550 160 563M120 71V104M102 88H138M114 96Q120 82 126 96Q120 110 114 96Z", stroke: "currentColor", strokeWidth: 1 }),
-    ...[0, 1].map((side) => h("g", { key: side, transform: side ? "translate(240 0) scale(-1 1)" : undefined },
-      h("path", { d: "M64 520Q108 389 69 227Q57 172 89 136", stroke: "currentColor", strokeWidth: 1 }),
-      ...Array.from({ length: 9 }, (_, i) => h("g", { key: i, transform: `translate(${76 + Math.sin(i * .8) * 12} ${184 + i * 36}) rotate(${i % 2 ? 35 : -40})` },
-        h("path", { d: "M0 0Q-23-8-16-28Q5-27 0 0Q22-9 17-29Q-5-25 0 0Z", fill: "currentColor", fillOpacity: .14, stroke: "currentColor", strokeWidth: .65 }),
-        h("path", { d: "M0 0L-14-24M0 0L14-24", stroke: "currentColor", strokeWidth: .5 }))))),
     ...[120, 600].map((y) => h("g", { key: y, transform: `translate(120 ${y})` },
       h("path", { d: "M0-12L7 0L0 12L-7 0ZM-28 0Q-14-12 0 0Q14-12 28 0Q14 12 0 0Q-14 12-28 0Z", stroke: "currentColor", strokeWidth: .8 }),
       h("circle", { r: 2, fill: "currentColor" }))));
@@ -34,7 +19,6 @@ function DoorInlay() {
 function chapter(id: string, heading: string | undefined, body: ReactNode, kind = id) {
   return h("section", { key: id, id: `v3-${id}`, tabIndex: -1, className: `story-chapter story-${kind}`, "data-chapter": kind,
     "aria-labelledby": heading ? `v3-${id}-heading` : undefined },
-    h("div", { className: "story-chapter-ornament", "aria-hidden": true }, h(Sprig)),
     heading && h("h2", { id: `v3-${id}-heading`, tabIndex: -1 }, heading), body);
 }
 
@@ -74,18 +58,17 @@ export function IvoryBotanicalStory({ data, sections }: TemplateRenderProps) {
     h("noscript", null, h("style", null, ".ivory-story *{animation:none!important}.story-date-reveal>.story-button{display:none}")),
     h(CeremonialOpening, { monogram, withMusic: Boolean(data.audio?.enabled), ornament: h(DoorInlay), target: firstChapter, children:
       h("div", { className: "story-opening-frame" },
-        h("div", { className: "story-opening-foliage", "aria-hidden": true }, h(Sprig), h(Sprig)),
         h("p", { className: "story-eyebrow" }, story.opening.line),
-        h("div", { className: "story-opening-crest", "aria-hidden": true }, "❦"),
+        h("span", { className: "story-opening-rule", "aria-hidden": true }),
         h("h1", { id: "v3-opening-heading", tabIndex: -1 }, partners.map((p, i) => h("span", { key: p.id }, i > 0 && h("em", null, "&"), p.name))),
         (story.opening.familyLine || partners.some((p) => p.familyText)) && h("p", { className: "story-family" }, story.opening.familyLine ?? partners.map((p) => p.familyText).filter(Boolean).join(" · ")),
         h("p", { className: "story-caption" }, date(primary.start)),
-        h("div", { className: "story-opening-crest", "aria-hidden": true }, "❦")) }),
+        h("span", { className: "story-opening-rule", "aria-hidden": true })) }),
     (welcome || story.letter) && chapter("invitation", story.letter?.heading ?? (welcome?.type === "welcome" ? welcome.content.heading : "An invitation for you"),
       h("div", { className: "story-letter-copy" }, h("span", { className: "story-rule", "aria-hidden": true }),
         welcome?.type === "welcome" && paragraphs(welcome.content.message), story.letter?.secondaryParagraph && paragraphs(story.letter.secondaryParagraph),
         h("p", { className: "story-letter-signature" }, couple)), "letter"),
-    story.dateReveal && chapter("date", story.dateReveal.heading, h(DateReveal, { ornament: h(Sprig), children:
+    story.dateReveal && chapter("date", story.dateReveal.heading, h(DateReveal, { children:
       h("div", null, h("time", { className: "story-date-type", dateTime: primary.start, "aria-label": new Intl.DateTimeFormat(data.metadata.locale, { dateStyle: "full", timeZone: primary.timezone }).format(new Date(primary.start)) },
         h("span", { className: "story-date-weekday", "aria-hidden": true }, datePart("weekday")),
         h("span", { className: "story-date-day", "aria-hidden": true }, datePart("day")),
@@ -96,7 +79,7 @@ export function IvoryBotanicalStory({ data, sections }: TemplateRenderProps) {
       h("div", null, h(Countdown, { target: story.countdown.target }), h("p", { className: "story-caption" }, date(story.countdown.target, true)))),
     chapter("program", story.program?.heading ?? "The wedding day", timeline(story.program?.events ?? data.events.map((e) => ({ title: e.title, start: e.start, description: e.description ?? "Join us to celebrate.", venue: data.venues.find((v) => v.id === e.venueId)?.name ?? "Venue to follow" })))),
     enabled("locations") && chapter("venue", story.venue?.heading ?? "Where we gather", data.venues.map((venue) => h("article", { key: venue.id, className: "story-venue-block" },
-      h(Sprig), h("h3", null, venue.name), h("p", null, venue.address), story.venue?.note && h("p", null, story.venue.note),
+      h("h3", null, venue.name), h("p", null, venue.address), story.venue?.note && h("p", null, story.venue.note),
       venue.mapUrl && h("a", { className: "story-button", href: venue.mapUrl, target: "_blank", rel: "noopener noreferrer", "aria-label": `${story.venue?.mapLabel ?? "View map"} for ${venue.name} (opens in a new tab)` }, story.venue?.mapLabel ?? "View map", " ↗")))),
     story.dressCode && chapter("dress", story.dressCode.heading, h("div", null,
       h("dl", { className: "story-dress-columns" }, h("div", null, h("dt", null, "Women"), h("dd", null, story.dressCode.women)), h("div", null, h("dt", null, "Men"), h("dd", null, story.dressCode.men))),
@@ -114,7 +97,7 @@ export function IvoryBotanicalStory({ data, sections }: TemplateRenderProps) {
         h("label", null, story.rsvp.messageLabel, h("textarea", { name: "message", rows: 3 })),
         h("button", { className: "story-button", type: "button" }, story.rsvp.submitLabel)))),
     closing?.type === "closing" && chapter("closing", story.closing?.heading ?? closing.content.heading,
-      h("div", null, h(Sprig), paragraphs(closing.content.message), h("p", { className: "story-signature" }, couple),
+      h("div", null, paragraphs(closing.content.message), h("p", { className: "story-signature" }, couple),
         story.closing?.signature && h("p", null, story.closing.signature), h("div", { className: "story-monogram", "aria-hidden": true }, monogram))),
     data.audio?.enabled && h(StoryAudio, { url: data.audio.url })) });
 }

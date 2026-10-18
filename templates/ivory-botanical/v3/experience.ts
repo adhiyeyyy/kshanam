@@ -40,7 +40,12 @@ export function CeremonialOpening({ children, monogram, ornament, target, withMu
     return () => window.clearTimeout(ready);
   }, []);
   useEffect(() => {
-    if (phase === "open" || !root.current) return;
+    if (!root.current) return;
+    if (phase === "open") {
+      root.current.scrollIntoView({ block: "start", behavior: "instant" });
+      root.current.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+      return;
+    }
     const { body, documentElement } = document;
     const bodyOverflow = body.style.overflow;
     const htmlOverflow = documentElement.style.overflow;
@@ -58,14 +63,12 @@ export function CeremonialOpening({ children, monogram, ornament, target, withMu
   }, [phase]);
   const finish = () => {
     setPhase("open");
-    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }));
   };
   useEffect(() => {
     if (phase !== "opening") return;
     // Animation completion normally releases the overlay at 3.6s; recover if that event is lost.
     const fallback = window.setTimeout(() => {
       setPhase("open");
-      root.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     }, 3800);
     return () => window.clearTimeout(fallback);
   }, [phase]);
@@ -83,7 +86,6 @@ export function CeremonialOpening({ children, monogram, ornament, target, withMu
     createElement("noscript", null, createElement("style", null, ".story-doorway{display:none!important}.story-opening-copy{visibility:visible!important}")),
     createElement("a", { className: "story-skip story-opening-fallback", href: `#v3-${target}` }, "Skip opening"),
     createElement("div", { className: "story-opening-copy", inert: enhanced && phase !== "open" }, children),
-    // eslint-disable-next-line react-hooks/refs -- React stores this animation handler; finish reads the ref only after the event.
     phase !== "open" && createElement("div", { className: "story-doorway", role: "region", "aria-label": "Open your invitation",
       onAnimationEnd: (event) => { if (event.target === event.currentTarget && event.animationName === "story-doorway-exit") finish(); } },
       createElement("div", { className: "story-opening-light", "aria-hidden": true }),
@@ -104,7 +106,7 @@ export function CeremonialOpening({ children, monogram, ornament, target, withMu
         } as React.CSSProperties })))));
 }
 
-export function DateReveal({ children, ornament }: { children: ReactNode; ornament: ReactNode }) {
+export function DateReveal({ children }: { children: ReactNode }) {
   const [revealed, setRevealed] = useState(false);
   const start = useRef<number | null>(null);
   return createElement("div", { className: "story-date-reveal", "data-revealed": revealed },
@@ -116,7 +118,7 @@ export function DateReveal({ children, ornament }: { children: ReactNode; orname
       onPointerMove: (event) => {
         if (start.current !== null && Math.abs(event.clientX - start.current) > 35) { setRevealed(true); start.current = null; }
       }, onPointerUp: () => { start.current = null; }, onPointerCancel: () => { start.current = null; } },
-      createElement("div", { className: "story-date-leaf" }, ornament), createElement("div", { className: "story-date-leaf" }, ornament),
+      createElement("div", { className: "story-date-panel" }), createElement("div", { className: "story-date-panel" }),
       createElement("span", { className: "story-cover-mark" }, "A day to remember")),
     createElement("button", { type: "button", className: "story-button", "aria-expanded": revealed,
       onClick: () => setRevealed(true), disabled: revealed }, revealed ? "The date is yours" : "Reveal the date"),

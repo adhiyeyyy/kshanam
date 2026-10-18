@@ -27,7 +27,7 @@ test("v3 exact pin requires content-only opening; old pins and renderer identiti
   assert.equal(resolveTemplate(pin.id, 1)?.Renderer.name, "IvoryBotanical");
   assert.equal(resolveTemplate(pin.id, 2)?.Renderer.name, "IvoryBotanicalMedia");
   assert.equal(resolveTemplate(pin.id, 4), undefined);
-  assert.deepEqual(ivoryCatalog.map((item) => item.version), [1, 2, 3]);
+  assert.deepEqual(ivoryCatalog.map((item) => item.version), [3]);
   for (const item of ivoryCatalog) assert.ok(resolveTemplate(pin.id, item.version));
   assert.throws(() => prepareInvitation(invitationFixture, pin));
   assert.throws(() => validateDraft({ ...cinematicDraft, story: undefined }));
@@ -51,6 +51,7 @@ test("story sequence, sorted timeline, logistics and RSVP status render as escap
   assert.ok(ids.every((position, index) => position >= 0 && (!index || position > ids[index - 1])));
   assert.ok(html.indexOf("Welcome &amp; morning tea") < html.indexOf("Lunch in the courtyard"));
   assert.ok(html.includes(cinematicDraft.story.dressCode.women));
+  assert.doesNotMatch(html, /story-sprig|story-opening-foliage|story-chapter-ornament|❦/);
   assert.ok(html.includes("Harbour Guesthouse") && html.includes("Check-in:"));
   assert.ok(html.includes('rel="noopener noreferrer"') && html.includes("Find the courtyard"));
   assert.ok(html.includes("Online replies are not available") && html.includes("<fieldset disabled"));

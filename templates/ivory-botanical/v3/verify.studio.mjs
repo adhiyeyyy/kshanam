@@ -12,11 +12,11 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${admin}/admin/templates`);
-  assert.equal(await page.getByRole('link', { name: 'Use this design', exact: true }).count(), 3);
+  assert.equal(await page.getByRole('link', { name: 'Use this design', exact: true }).count(), 1);
   await page.screenshot({ path: 'work/v3-browser/studio-catalog.png', fullPage: true });
-  await page.getByRole('link', { name: 'Use this design', exact: true }).nth(2).click();
+  await page.getByRole('link', { name: 'Use this design', exact: true }).click();
   assert.equal(await page.locator('#template').inputValue(), 'ivory-botanical@3');
-  for (const version of [1, 2, 3]) {
+  for (const version of [3]) {
     await page.locator('#template').selectOption(`ivory-botanical@${version}`);
     assert.equal(await page.locator('#editor-story').count(), version === 3 ? 1 : 0);
     assert.equal(await page.locator('#gallery-order').count(), version >= 2 ? 1 : 0);
@@ -28,7 +28,7 @@ try {
   }
   await page.locator('#editor-story > fieldset').filter({ has: page.getByText('Date reveal', { exact: true }) }).getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-  await page.waitForURL(/\/admin\/invitations\/[a-f0-9-]+\?saved=1/);
+  await page.waitForURL(/\/admin\/invitations\/[a-f0-9-]+\?saved=1/).catch(async error => { console.log(await page.locator("[role=alert]").allTextContents()); throw error; });
   const editor = page.url().split('?')[0];
   const id = editor.split('/').at(-1);
   assert.equal(await page.locator('#template option').count(), 1);
@@ -59,7 +59,7 @@ try {
   await page.locator('#welcome').fill(welcome);
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await page.waitForURL(/\?saved=1/);
-  for (const version of [1, 2, 3]) {
+  for (const version of [3]) {
     assert.equal((await guest.goto(`${publicSite}/templates/ivory-botanical?version=${version}`)).status(), 200);
     assert.equal(await guest.locator('.ivory-story').count(), version === 3 ? 1 : 0);
     if (version === 3) {
@@ -70,10 +70,15 @@ try {
     assert.equal((await page.goto(`${admin}/admin/invitations/new?template=ivory-botanical@${version}`)).status(), 200);
     assert.equal(await page.locator('#template').inputValue(), `ivory-botanical@${version}`);
   }
-  assert.equal((await page.goto(`${admin}/admin/invitations/new?template=ivory-botanical@4`)).status(), 404);
+  for (const version of [1, 2, 4]) {
+    assert.equal((await page.goto(`${admin}/admin/invitations/new?template=ivory-botanical@${version}`)).status(), 404);
+    assert.equal((await guest.goto(`${publicSite}/templates/ivory-botanical?version=${version}`)).status(), 404);
+  }
+  assert.equal((await guest.goto(`${publicSite}/templates/ivory-botanical`)).status(), 200);
+  assert.equal(await guest.locator('.site-header, .demo-toolbar, .demo-disclaimer, .site-footer').count(), 0);
   assert.equal((await guest.goto(`${publicSite}/templates/ivory-botanical?version=4`)).status(), 404);
   assert.deepEqual(errors, []);
-  const result = { id, slug, preview, live, template: 'ivory-botanical@3', catalogSelection: true, draftPreviewPublishLive: true, draftIsolation: true, exactDemoVersions: [1, 2, 3], errors };
+  const result = { id, slug, preview, live, template: 'ivory-botanical@3', catalogSelection: true, draftPreviewPublishLive: true, draftIsolation: true, exactDemoVersions: [3], errors };
   await writeFile('work/v3-browser/studio-results.json', JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } finally { await browser.close(); }
