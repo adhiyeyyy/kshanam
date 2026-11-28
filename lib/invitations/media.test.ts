@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
-import { referenceSoundtrack } from "../../templates/ivory-botanical/v3/soundtrack.ts";
+import { referenceSoundtrack, royalSoundtrack } from "../../templates/ivory-botanical/v3/soundtrack.ts";
 import { processMedia, IMAGE_LIMIT, AUDIO_LIMIT } from "./media-processing.ts";
 import { placementsSchema } from "./media-input.ts";
 import { draftToRenderModel } from "./mapping.ts";
@@ -132,4 +132,13 @@ test("the reference soundtrack uploads without changing its MPEG audio frames", 
   assert.equal(result.checksum, referenceSoundtrack.checksum);
   assert.equal(result.bytes, referenceSoundtrack.bytes);
   assert.ok(result.duration! > 96000 && result.duration! < 98000);
+});
+
+test("Royal Grace audio preserves its complete normalized MPEG stream for studio upload", async () => {
+  const original = await readFile(new URL("../../public" + royalSoundtrack.url, import.meta.url));
+  const result = await processMedia(new File([original], "royal-grace.mp3", { type: "audio/mpeg" }), "audio");
+  assert.deepEqual(result.buffer, original);
+  assert.equal(result.checksum, royalSoundtrack.checksum);
+  assert.equal(result.bytes, royalSoundtrack.bytes);
+  assert.equal(result.duration, 99867);
 });

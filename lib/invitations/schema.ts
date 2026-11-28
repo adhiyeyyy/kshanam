@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { referenceSoundtrack } from "../../templates/ivory-botanical/v3/soundtrack.ts";
+import { bundledSoundtracks } from "../../templates/ivory-botanical/v3/soundtrack.ts";
 import { storySchema } from "./story.ts";
+
+export const templateDemoImages = [1, 2, 3, 4].map((index) => `/templates/ivory-botanical/v3/royal-grace/slide-${index}.jpg`);
 
 const key = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 const text = z.string().trim().min(1).max(2000);
@@ -66,10 +68,10 @@ export const invitationSchema = z.strictObject({
     }, "Map links must use HTTPS without credentials").optional(),
   })).max(100),
   media: z.array(z.strictObject({
-    id: key, kind: z.literal("image"), url: z.union([publicUrl, z.string().regex(/^\/media\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/)]), width: z.int().positive(), height: z.int().positive(),
+    id: key, kind: z.literal("image"), url: z.union([publicUrl, z.enum(templateDemoImages), z.string().regex(/^\/media\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/)]), width: z.int().positive(), height: z.int().positive(),
     decorative: z.boolean(), alt: z.string().max(2000), caption: z.string().max(300).optional(),
   }).refine((image) => image.decorative ? image.alt === "" : image.alt.trim().length > 0)).max(100),
-  audio: z.strictObject({ url: z.union([z.literal(referenceSoundtrack.url), z.string().regex(/^\/media\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/)]), title: z.string().max(300), enabled: z.boolean() }).optional(),
+  audio: z.strictObject({ url: z.union([z.enum(bundledSoundtracks.map((track) => track.url)), z.string().regex(/^\/media\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/)]), title: z.string().max(300), enabled: z.boolean() }).optional(),
   sections: z.array(sectionSchema).min(1).max(30),
   sharing: z.strictObject({ title: text, description: text, imageId: key.optional() }),
 }).superRefine((data, ctx) => {

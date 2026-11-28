@@ -110,6 +110,7 @@ test("optional map links are safe and descriptions render as text", () => {
 test("reference demo audio is allowed exactly; arbitrary static and remote audio remain rejected", () => {
   for (const [url, valid] of [
     ["/templates/ivory-botanical/v3/reference-song-16604c7d9eb7.mp3", true],
+    ["/templates/ivory-botanical/v3/reference-song-e5e1585a59c0.mp3", true],
     ["/templates/ivory-botanical/v3/other.mp3", false],
     ["https://example.com/song.mp3", false],
     ["/templates/ivory-botanical/v3/reference-song-16604c7d9eb7.mp3?token=private", false],

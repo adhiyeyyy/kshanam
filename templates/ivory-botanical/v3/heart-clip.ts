@@ -1,0 +1,2 @@
+// Original heart geometry captured from the reference.
+export const heartClip = "<svg width=\"0\" height=\"0\" aria-hidden=\"true\" style=\"position: absolute;\"><defs><clipPath id=\"ivory-v3-heart-clip\" clipPathUnits=\"objectBoundingBox\"><path d=\"M0.5,0.96 C0.5,0.96 0.06,0.70 0.06,0.36 C0.06,0.18 0.20,0.06 0.32,0.06 C0.42,0.06 0.48,0.14 0.5,0.24 C0.52,0.14 0.58,0.06 0.68,0.06 C0.80,0.06 0.94,0.18 0.94,0.36 C0.94,0.70 0.5,0.96 0.5,0.96 Z\"></path></clipPath></defs></svg>";

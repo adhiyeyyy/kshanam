@@ -36,7 +36,7 @@ test("v3 exact pin requires content-only opening; old pins and renderer identiti
   validateDraft(cinematicDraft);
 });
 
-test("story sequence, sorted timeline, logistics and RSVP status render as escaped text", () => {
+test("story sequence, combined photo carousel, sorted timeline and RSVP status preserve host content", () => {
   const revision = "00000000-0000-4000-8000-000000000001";
   const media = ["hero", "gallery", "gallery", "audio"].map((role, index) => {
     const id = `00000000-0000-4000-8000-00000000000${index + 2}`;
@@ -47,7 +47,7 @@ test("story sequence, sorted timeline, logistics and RSVP status render as escap
   assert.ok(html.includes('preload="none"') && !html.includes("autoPlay") && !html.includes("autoplay"));
   assert.ok(!html.includes("DEV audio sample") && !html.includes("Play our song") && !html.includes("<small"));
   assert.ok(html.includes('aria-label="Play music"') && html.includes('aria-controls="v3-song"'));
-  const ids = ["invitation", "date", "portrait", "countdown", "program", "venue", "dress", "additional", "transport", "stay", "gallery", "rsvp", "closing"].map((id) => html.indexOf(`id="v3-${id}"`));
+  const ids = ["invitation", "date", "portrait", "countdown", "program", "venue", "dress", "additional", "transport", "stay", "gifts", "rsvp", "closing"].map((id) => html.indexOf(`id="v3-${id}"`));
   assert.ok(ids.every((position, index) => position >= 0 && (!index || position > ids[index - 1])));
   assert.ok(html.indexOf("Welcome &amp; morning tea") < html.indexOf("Lunch in the courtyard"));
   assert.ok(html.includes(cinematicDraft.story.dressCode.women));
@@ -77,4 +77,17 @@ test("reduced motion and no-JS fallbacks retain readable dates; audio does not a
   const html = markup();
   assert.ok(html.includes("Skip opening") && html.includes("Reveal the date") && html.includes("<noscript>"));
   assert.ok(html.includes("10 November 2030"));
+  assert.ok(html.includes("demo-v3-royal-grace.mp4") && html.includes("scratch-coating") === false);
+});
+
+test("calendar exports preserve the event instant and escape host text without injecting ICS properties", async () => {
+  const { calendarLinks } = await import("../../templates/ivory-botanical/v3/calendar.ts");
+  const links = calendarLinks({ title: "Asha, Kiran\nBEGIN:VEVENT", start: "2030-11-10T10:00:00+05:30", location: "Garden; Courtyard" });
+  const google = new URL(links[0].href);
+  assert.equal(google.searchParams.get("dates"), "20301110T043000Z/20301110T053000Z");
+  const ics = decodeURIComponent(links[3].href.split(",")[1]);
+  assert.equal((ics.match(/\r\nBEGIN:VEVENT\r\n/g) ?? []).length, 1);
+  assert.ok(ics.includes("SUMMARY:Asha\\, Kiran\\nBEGIN:VEVENT"));
+  assert.ok(ics.includes("LOCATION:Garden\\; Courtyard"));
+  assert.equal(links.length, 5);
 });

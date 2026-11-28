@@ -1,4 +1,4 @@
-import { referenceSoundtrack } from "@/templates/ivory-botanical/v3/soundtrack";
+import { bundledSoundtracks } from "@/templates/ivory-botanical/v3/soundtrack";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -19,8 +19,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ vers
       mime: z.enum(["image/webp", "audio/mpeg"]), bytes: z.int().positive().max(12582912), checksum: z.string(), published: z.boolean() }).parse(data);
     // Authorization and the exact version projection remain authoritative. The bundled
     // soundtrack has identical bytes, so let static delivery stream its ranges immediately.
-    if (delivery.mime === "audio/mpeg" && delivery.bytes === referenceSoundtrack.bytes && delivery.checksum === referenceSoundtrack.checksum) {
-      return new Response(null, { status: 307, headers: { Location: referenceSoundtrack.url, "Cache-Control": "private, no-store" } });
+    const soundtrack = bundledSoundtracks.find((track) => delivery.mime === "audio/mpeg" && delivery.bytes === track.bytes && delivery.checksum === track.checksum);
+    if (soundtrack) {
+      return new Response(null, { status: 307, headers: { Location: soundtrack.url, "Cache-Control": "private, no-store" } });
     }
     const { data: blob, error: downloadError } = await client.storage.from(delivery.bucket).download(delivery.path);
     if (downloadError || !blob) return missing();
